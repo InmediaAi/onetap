@@ -50,17 +50,21 @@ export default function ProductCard({
 }) {
   const wished = useAtelier((s) => s.wishlist.includes(product.id));
   const toggleWish = useAtelier((s) => s.toggleWish);
-  // Second variant (if any) reveals on hover.
-  const hoverImage = product.images?.find((u) => u && u !== product.imageUrl);
+  // When a piece has two images, default to the on-body/model shot (the 2nd
+  // image) and reveal the plain piece shot (imageUrl) on hover. Single-image
+  // pieces just show imageUrl with no hover swap.
+  const modelImage = product.images?.find((u) => u && u !== product.imageUrl);
+  const defaultImage = modelImage ?? product.imageUrl;
+  const hoverImage = modelImage ? product.imageUrl : null;
 
   return (
     <div className="card" style={{ animationDelay: `${(index % 8) * 0.04}s` }}>
       <div className={"ptile" + (hoverImage ? " has-alt" : "")}>
         <div className="mono">{product.mono}</div>
-        {/* Real editorial image sits over the monogram placeholder. */}
+        {/* Default = model wearing the piece; hover reveals the piece shot. */}
         <PImg
           className="pimg"
-          src={product.imageUrl}
+          src={defaultImage}
           alt={`${product.brand} - ${product.name}`}
         />
         {hoverImage && (
