@@ -7,15 +7,7 @@ import { useAtelier } from "@/lib/store";
 import { useHydrated } from "@/lib/useHydrated";
 import { useStartReel } from "@/lib/billing/useStartTryOn";
 import { validateImageFile, IMAGE_GUIDELINE } from "@/lib/image/validate";
-
-function readAsDataURL(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const r = new FileReader();
-    r.onload = () => resolve(r.result as string);
-    r.onerror = reject;
-    r.readAsDataURL(file);
-  });
-}
+import { downscaleToDataUrl } from "@/lib/image/downscale";
 
 export default function Studio360() {
   const hydrated = useHydrated();
@@ -36,7 +28,9 @@ export default function Studio360() {
       setError(check.error ?? "That image can’t be used.");
       return;
     }
-    setPiece(await readAsDataURL(file));
+    // Downscale/re-encode before it becomes the inline data URL — camera photos
+    // are large and would exceed the generation request-body limit otherwise.
+    setPiece(await downscaleToDataUrl(file));
     setError(null);
   }
 

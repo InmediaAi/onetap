@@ -111,13 +111,17 @@ export default function TryOnProvider() {
       track(EVENTS.GENERATION_STARTED, { kind: "tryon", productId: pid });
       let img: string | undefined;
       try {
+        // Only send extra views when they add something beyond the primary image
+        // — for uploaded/captured pieces pImgs is just [pImg], so we'd otherwise
+        // carry the (large) data URL twice and bloat the request body.
+        const extraViews = pImgs.filter((u) => u && u !== pImg);
         const res = await fetch("/api/generate-image", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             userImage: like,
             productImage: pImg,
-            productImages: pImgs,
+            productImages: extraViews.length ? [pImg, ...extraViews] : undefined,
             productId: pid,
             campaign: getAttribution()?.utm_campaign,
           }),

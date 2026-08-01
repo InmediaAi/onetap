@@ -14,18 +14,10 @@ import {
 } from "@/lib/film/formats";
 import { type Product } from "@/lib/data/products";
 import { validateImageFile, IMAGE_GUIDELINE } from "@/lib/image/validate";
+import { downscaleToDataUrl } from "@/lib/image/downscale";
 import Pagination from "@/components/Pagination";
 
 const PICKER_PAGE_SIZE = 12;
-
-function readAsDataURL(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const r = new FileReader();
-    r.onload = () => resolve(r.result as string);
-    r.onerror = reject;
-    r.readAsDataURL(file);
-  });
-}
 
 type Tab = "upload" | "curated";
 
@@ -117,7 +109,9 @@ export default function CreatorBuilder({
       return;
     }
     setError(null);
-    setUpload(await readAsDataURL(file));
+    // Downscale/re-encode before it becomes the inline data URL (camera photos
+    // are large and would exceed the generation request-body limit otherwise).
+    setUpload(await downscaleToDataUrl(file));
   }
 
   // Hand off to the global try-on island (same experience as the Curator): it

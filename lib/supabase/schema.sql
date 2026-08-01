@@ -1086,3 +1086,23 @@ drop policy if exists "public read tryon showcase" on tryon_showcase;
 create policy "public read tryon showcase"
   on tryon_showcase for select
   using (true);
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- Onboarding reels — admin-managed image URLs for the auto-scrolling wall on the
+-- left of the onboarding sign-in screen. Singleton row; public read. Empty =
+-- the wall falls back to curated catalog piece images (served by /api/onboarding-reels).
+-- ═══════════════════════════════════════════════════════════════════════════
+create table if not exists onboarding_reels (
+  id         text primary key default 'default',
+  image_urls text[] not null default '{}',
+  updated_at timestamptz not null default now()
+);
+
+insert into onboarding_reels (id) values ('default') on conflict (id) do nothing;
+
+alter table onboarding_reels enable row level security;
+
+drop policy if exists "public read onboarding reels" on onboarding_reels;
+create policy "public read onboarding reels"
+  on onboarding_reels for select
+  using (true);
