@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Image from "next/image";
 import { Heart } from "lucide-react";
 import { formatPrice, type Product } from "@/lib/data/products";
@@ -56,12 +57,19 @@ export default function ProductCard({
   const modelImage = product.images?.find((u) => u && u !== product.imageUrl);
   const defaultImage = modelImage ?? product.imageUrl;
   const hoverImage = modelImage ? product.imageUrl : null;
+  // Touch has no hover, so tapping the image toggles to the other shot.
+  const [altShown, setAltShown] = useState(false);
 
   return (
     <div className="card" style={{ animationDelay: `${(index % 8) * 0.04}s` }}>
-      <div className={"ptile" + (hoverImage ? " has-alt" : "")}>
+      <div
+        className={
+          "ptile" + (hoverImage ? " has-alt" : "") + (altShown ? " show-alt" : "")
+        }
+        onClick={hoverImage ? () => setAltShown((v) => !v) : undefined}
+      >
         <div className="mono">{product.mono}</div>
-        {/* Default = model wearing the piece; hover reveals the piece shot. */}
+        {/* Default = model wearing the piece; hover (or tap) reveals the piece shot. */}
         <PImg
           className="pimg"
           src={defaultImage}
@@ -82,18 +90,17 @@ export default function ProductCard({
           <Heart size={17} strokeWidth={1.4} />
         </button>
 
-        <div className="tile-cta">
-          <button className="tryon-btn" onClick={() => onTry(product)}>
-            <span className="mk" /> OneTap Try-On
-          </button>
-        </div>
+        {/* Always-visible, action-first try-on CTA over the piece. */}
+        <button
+          className="tryon-link"
+          onClick={(e) => {
+            e.stopPropagation();
+            onTry(product);
+          }}
+        >
+          <span className="tl">Try It On You</span>
+        </button>
       </div>
-
-      {/* Persistent try-on action - directly under the image (shown on touch;
-          hidden on hover-capable devices, where the tile overlay is used). */}
-      <button className="tryon-link" onClick={() => onTry(product)}>
-        <span className="mk" /> OneTap Try-On
-      </button>
 
       <div className="meta">
         <span className="house">{product.brand}</span>

@@ -10,9 +10,9 @@ import type { HomeModule } from "@/lib/data/getHomeModules";
    (getHomeModules); the route + CTA label stay code-defined here.
    ─────────────────────────────────────────────────────────────────── */
 const MODULE_STRUCTURE: Record<string, { href: string; cta: string }> = {
-  curator: { href: "/curator", cta: "Open the edit" },
-  tryon: { href: "/tryon", cta: "Try it on" },
-  creator: { href: "/creator", cta: "Compose a scene" },
+  curator: { href: "/curator", cta: "See it on you" },
+  tryon: { href: "/tryon", cta: "Try your own piece" },
+  creator: { href: "/creator", cta: "Film your look" },
 };
 
 /** A single 9:16 module card - ambient background clip + dark scrim + text. */
@@ -93,9 +93,10 @@ export default function LandingClient({
             designer brands in under 2 minutes.
           </p>
           <div className="lp-actions reveal">
-            <Link href="/curator" className="btn-line">
-              Enter the atelier
+            <Link href="/curator" className="btn-fill btn-fill--light btn-hero-cta">
+              Try a piece on you →
             </Link>
+            <p className="lp-hero-note">Free to start · no card needed</p>
           </div>
         </div>
       </section>

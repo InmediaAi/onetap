@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import Header from "@/components/Header";
 import CatalogClient from "@/components/CatalogClient";
 import SiteFooter from "@/components/SiteFooter";
+import CuratorHeroReel from "@/components/CuratorHeroReel";
 import { queryProducts } from "@/lib/data/productQuery";
 import { getFacetRows } from "@/lib/data/facetSource";
 import { computeFacets, parseFilters, EMPTY_FILTERS } from "@/lib/data/facets";
+import { getTryonShowcase } from "@/lib/data/tryonShowcase";
 
 const PAGE_SIZE = 20;
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
@@ -33,9 +35,10 @@ export default async function CuratorPage({
   const initialBrand = filters.brands[0] ?? null;
   const initialOccasions = filters.occasions;
 
-  const [{ products, total }, facetRows] = await Promise.all([
+  const [{ products, total }, facetRows, heroClips] = await Promise.all([
     queryProducts(filters, 1, PAGE_SIZE),
     getFacetRows(),
+    getTryonShowcase().catch(() => []),
   ]);
   const facets = computeFacets(facetRows, EMPTY_FILTERS);
 
@@ -43,14 +46,31 @@ export default async function CuratorPage({
     <main>
       <Header />
 
-      <section className="sec-hero curator-hero">
-        <h1>
-          Tap Any Piece · See It On You
-          <br />
-          limited free edition
-        </h1>
-        <p className="sec-sub">Curated edits from 100+ luxury houses.</p>
-      </section>
+      {heroClips.length > 0 ? (
+        // Admin-managed try-on clips auto-scroll behind the heading (set in
+        // /admin → Home → "Curator hero clips"). Falls back to plain text below.
+        <section className="sec-hero curator-hero curator-showcase">
+          <CuratorHeroReel clips={heroClips.slice(0, 10)} />
+          <span className="curator-showcase-scrim" aria-hidden="true" />
+          <div className="curator-showcase-body">
+            <h1>
+              Tap Any Piece · See It On You
+              <br />
+              limited free edition
+            </h1>
+            <p className="sec-sub">Curated edits from 100+ luxury houses.</p>
+          </div>
+        </section>
+      ) : (
+        <section className="sec-hero curator-hero">
+          <h1>
+            Tap Any Piece · See It On You
+            <br />
+            limited free edition
+          </h1>
+          <p className="sec-sub">Curated edits from 100+ luxury houses.</p>
+        </section>
+      )}
 
       <CatalogClient
         initialProducts={products}

@@ -25,7 +25,7 @@ export default function OccasionEdits({ tiles }: { tiles: OccasionTile[] }) {
               {t.image && <EditImg src={t.image} alt="" className="tocc-img-el" />}
               <span className="tocc-overlay">
                 <span className="tocc-title">{t.title}</span>
-                <span className="tocc-cta">Start exploring →</span>
+                <span className="tocc-cta">Try these on →</span>
               </span>
             </span>
           </Link>

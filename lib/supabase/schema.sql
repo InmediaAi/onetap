@@ -1066,3 +1066,23 @@ $$;
 
 -- End users must never call this directly (service role only).
 revoke all on function hit_rate_limit(text, int, int) from anon, authenticated;
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- Curator hero showcase clips. Admin-managed list of public try-on video URLs
+-- shown auto-scrolling behind the /curator heading. Singleton row; public read
+-- (the clips render on the public page); writes via the service role (admin API).
+-- ═══════════════════════════════════════════════════════════════════════════
+create table if not exists tryon_showcase (
+  id         text primary key default 'default',
+  clip_urls  text[] not null default '{}',
+  updated_at timestamptz not null default now()
+);
+
+insert into tryon_showcase (id) values ('default') on conflict (id) do nothing;
+
+alter table tryon_showcase enable row level security;
+
+drop policy if exists "public read tryon showcase" on tryon_showcase;
+create policy "public read tryon showcase"
+  on tryon_showcase for select
+  using (true);

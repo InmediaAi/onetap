@@ -74,7 +74,10 @@
       "Bash(awk '/^\\\\.plan-card \\\\{/{f=1} f{print} /^\\\\}/{if\\(f\\)exit}' app/globals.css)",
       "Bash(read -r line)",
       "Bash(:)",
-      "Bash(node -e \"console.log\\('react-markdown', require\\('react-markdown/package.json'\\).version\\)\")"
+      "Bash(node -e \"console.log\\('react-markdown', require\\('react-markdown/package.json'\\).version\\)\")",
+      "Bash(awk '/^\\\\.lp-actions \\\\{/{p=1} p{print} /^\\\\}/{if\\(p\\){exit}}' app/globals.css)",
+      "Bash(awk '/^\\\\.lp-mod9-cta \\\\{/{p=1} p{print} p&&/^\\\\}/{c++} c==1{exit}' app/globals.css)",
+      "Bash(awk '/^\\\\.tocc-cta \\\\{/{p=1} p{print} p&&/^\\\\}/{c++} c==1{exit}' app/globals.css)"
     ],
     "additionalDirectories": [
       "/Users/ashish/Documents/AMJ26/onetapai/app/try/[productId]",

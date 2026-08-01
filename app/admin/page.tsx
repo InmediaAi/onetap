@@ -12,6 +12,7 @@ import HomeModulesAdmin from "@/components/admin/HomeModulesAdmin";
 import OccasionTilesAdmin from "@/components/admin/OccasionTilesAdmin";
 import GuidesAdmin from "@/components/admin/GuidesAdmin";
 import HouseTilesAdmin from "@/components/admin/HouseTilesAdmin";
+import TryonShowcaseAdmin from "@/components/admin/TryonShowcaseAdmin";
 import CampaignManager from "@/components/admin/CampaignManager";
 import { useToast } from "@/components/admin/Toast";
 import { formatPrice, type Product } from "@/lib/data/products";
@@ -507,6 +508,7 @@ export default function AdminPage() {
           <HomeModulesAdmin password={password} />
           <OccasionTilesAdmin password={password} />
           <HouseTilesAdmin password={password} />
+          <TryonShowcaseAdmin password={password} />
         </>
       ) : tab === "guides" ? (
         <GuidesAdmin password={password} />

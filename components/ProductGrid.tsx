@@ -197,6 +197,14 @@ export default function ProductGrid({
     return () => clearTimeout(t);
   }, [filterKey, effFilters]);
 
+  // After any filter change, bring the view back to the first row of results
+  // (scroll-margin-top on .grid-list stops it just below the sticky header +
+  // filter bar). Skips the initial mount via the didMount guard below.
+  useEffect(() => {
+    if (!didMount.current) return;
+    gridRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [filterKey]);
+
   useEffect(() => {
     didMount.current = true;
   }, []);
