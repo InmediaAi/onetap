@@ -13,7 +13,7 @@ const NAV: { href: string; label: string; accent?: boolean }[] = [
   { href: "/tryon", label: "OneTap 360° TryOn" },
   { href: "/creator", label: "OneTap Creator" },
   { href: "/pricing", label: "Pricing" },
-  { href: "/fifa", label: "FIFA 2026 Viral Fan", accent: true },
+  { href: "/fifa", label: "FIFA 2026 Viral Fan" },
 ];
 
 export default function Header() {

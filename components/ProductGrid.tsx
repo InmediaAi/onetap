@@ -197,11 +197,15 @@ export default function ProductGrid({
     return () => clearTimeout(t);
   }, [filterKey, effFilters]);
 
-  // After any filter change, bring the view back to the first row of results
-  // (scroll-margin-top on .grid-list stops it just below the sticky header +
-  // filter bar). Skips the initial mount via the didMount guard below.
+  // After an EXPLICIT user filter action, bring the view to the first row of
+  // results (scroll-margin-top on .grid-list stops it just below the sticky
+  // header + filter bar). Only user handlers set this flag, so first load and
+  // any programmatic settling (e.g. a ?brands= deeplink) never scroll — the
+  // hero heading + clips stay in view on landing.
+  const scrollOnFilter = useRef(false);
   useEffect(() => {
-    if (!didMount.current) return;
+    if (!didMount.current || !scrollOnFilter.current) return;
+    scrollOnFilter.current = false;
     gridRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [filterKey]);
 
@@ -226,6 +230,7 @@ export default function ProductGrid({
     (setter: React.Dispatch<React.SetStateAction<string[]>>, key: string) => (v: string) => {
       setter((arr) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]));
       setPage(1);
+      scrollOnFilter.current = true;
       track(EVENTS.CATALOG_FILTERED, { [key]: v });
     };
   const toggleBrand = toggle(setBrands, "brand");
@@ -241,12 +246,14 @@ export default function ProductGrid({
     setQuickBrand(null);
     setQuickTheme((cur) => (cur === id ? null : id));
     setPage(1);
+    scrollOnFilter.current = true;
     track(EVENTS.CATALOG_FILTERED, { quickTheme: id });
   };
   const selectBrand = (b: string) => {
     setQuickTheme(null);
     setQuickBrand((cur) => (cur === b ? null : b));
     setPage(1);
+    scrollOnFilter.current = true;
     track(EVENTS.CATALOG_FILTERED, { quickBrand: b });
   };
 
@@ -270,6 +277,7 @@ export default function ProductGrid({
     setQuickTheme(null);
     setQuickBrand(null);
     setPage(1);
+    scrollOnFilter.current = true;
   };
 
   const visibleBrands = facets.brands.filter((b) =>

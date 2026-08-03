@@ -7457,7 +7457,14 @@
   position: absolute;
   inset: 0;
   z-index: 1;
-  background: linear-gradient(180deg, rgba(10, 10, 10, 0.55), rgba(10, 10, 10, 0.72));
+  /* Darken only the centre, behind the heading + sub, so the surrounding clips
+     stay clearly visible. Soft oval that fades to transparent toward the sides. */
+  background: radial-gradient(
+    ellipse 50% 80% at 50% 50%,
+    rgba(8, 8, 8, 0.85) 0%,
+    rgba(8, 8, 8, 0.55) 52%,
+    rgba(8, 8, 8, 0) 100%
+  );
 }
 .curator-showcase-body {
   position: relative;

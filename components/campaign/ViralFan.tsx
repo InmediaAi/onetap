@@ -514,6 +514,8 @@ export default function ViralFan({ campaign }: { campaign: CampaignSnapshot | nu
             <span className="tag">by OneTap</span>
           </div>
           <nav className="nav-links">
+            <a className="vf-navlink" href="/">Home</a>
+            <a className="vf-navlink" href="/curator">Curator</a>
             <a className="link" href="#how">How it works</a>
             <a className="link" href="#faq">Good to know</a>
             {hydrated && !email && (
