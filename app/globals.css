@@ -2555,9 +2555,14 @@
 
 /* format cards */
 .film-formats {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  display: flex;
+  flex-wrap: nowrap;
   gap: 8px;
+  overflow-x: auto;
+}
+.film-formats .film-fmt {
+  flex: 1 0 auto;
+  min-width: 128px;
 }
 .film-fmt {
   display: flex;
@@ -4077,8 +4082,8 @@
   .closet-grid {
     grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
   }
-  .film-formats {
-    grid-template-columns: 1fr 1fr;
+  .film-formats .film-fmt {
+    min-width: 108px;
   }
 
   /* pricing modal */

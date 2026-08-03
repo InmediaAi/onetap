@@ -36,7 +36,7 @@ export default function CreatorBuilder({
 
   const [format, setFormat] = useState<string | null>(null);
   const [opts, setOpts] = useState<FilmOpts>({});
-  const [tab, setTab] = useState<Tab>("upload");
+  const [tab, setTab] = useState<Tab>("curated");
   const [upload, setUpload] = useState<string | null>(null);
   const [curated, setCurated] = useState<Product | null>(null);
   const [free, setFree] = useState("");
@@ -146,11 +146,6 @@ export default function CreatorBuilder({
         <h1>
           The <em>reel</em> builder for creators
         </h1>
-        <p className="sec-sub">
-          Turn a single garment into a directed, cinema-grade reel for AI video
-          tools. Choose a format, bring your piece, set the mood - then create
-          your reel.
-        </p>
       </section>
 
       <div className="creator-body">
