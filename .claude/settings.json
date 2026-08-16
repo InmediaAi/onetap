@@ -79,7 +79,10 @@
       "Bash(awk '/^\\\\.lp-mod9-cta \\\\{/{p=1} p{print} p&&/^\\\\}/{c++} c==1{exit}' app/globals.css)",
       "Bash(awk '/^\\\\.tocc-cta \\\\{/{p=1} p{print} p&&/^\\\\}/{c++} c==1{exit}' app/globals.css)",
       "Bash(npm run *)",
-      "Bash(echo \"exit=$?\")"
+      "Bash(echo \"exit=$?\")",
+      "Bash(node -e \"console.log\\(require\\('next/package.json'\\).version\\)\")",
+      "Bash(npx next *)",
+      "Bash(rm -rf .next)"
     ],
     "additionalDirectories": [
       "/Users/ashish/Documents/AMJ26/onetapai/app/try/[productId]",
