@@ -10,6 +10,7 @@ import {
   FILM_FORMATS,
   getFilmFormat,
   buildFilmPrompt,
+  buildStillScene,
   type FilmOpts,
 } from "@/lib/film/formats";
 import { type Product } from "@/lib/data/products";
@@ -124,6 +125,7 @@ export default function CreatorBuilder({
       kind: "video",
       garmentImage: pieceImage,
       prompt: buildFilmPrompt(format, opts, garmentDesc, free),
+      stillPrompt: buildStillScene(format, opts, garmentDesc, free),
       thumbImage: pieceImage,
       brand: curated ? curated.brand : "Your Film",
       name: curated?.name,

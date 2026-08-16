@@ -36,6 +36,12 @@ export interface FilmFormat {
   fields: FilmField[];
   /** Build the prompt prose for this format. `gd` = garment description. */
   build: (o: FilmOpts, gd: string) => string;
+  /**
+   * Compact cinematic STILL scene (scene + light + mood only — no motion, camera,
+   * pacing or "video/4K"), reusing the same option ids as build(). Fed to the
+   * try-on image step so the still matches the reel's mood.
+   */
+  still: (o: FilmOpts, gd: string) => string;
 }
 
 /** Read a single-select option with a fallback. */
@@ -63,6 +69,8 @@ export const FILM_FORMATS: FilmFormat[] = [
     ],
     build: (o, gd) =>
       `Cinematic luxury fashion campaign video. The person from the photo, poised, wearing ${gd} in a ${one(o, "setting", "luxury interior").toLowerCase()} with soft natural light and shallow depth of field. Pacing: ${one(o, "pacing", "slow & controlled").toLowerCase()}. Shot sequence: ${many(o, "shots", "full 360° turn, walk toward camera, fabric close-up")}. Slow dolly and gentle tracking camera — zero jump cuts. Fabric drape and movement foregrounded in every frame. They stay calm, composed, utterly confident.${Array.isArray(o.enh) && o.enh.length ? " Enhancements: " + (o.enh as string[]).join(", ") + "." : ""} 4K cinematic output, no text overlays, no logos.`,
+    still: (o, gd) =>
+      `Editorial fashion still — the person from the photo wearing ${gd} in a ${one(o, "setting", "luxury interior").toLowerCase()}, soft natural light, poised and composed. Cinematic photograph, shallow depth of field, quiet-luxury color grade. Single photorealistic frame, no text, no logos.`,
   },
   {
     id: "runway",
@@ -79,6 +87,8 @@ export const FILM_FORMATS: FilmFormat[] = [
     ],
     build: (o, gd) =>
       `Luxury runway fashion video. The person from the photo wearing ${gd} walks a ${one(o, "runway", "fashion show catwalk").toLowerCase()}. Setting: ${one(o, "bg", "grand show venue").toLowerCase()} with controlled dramatic lighting — strong frontal key light, soft fill from sides. Atmosphere: ${one(o, "crowd", "fashion show audience (blurred)").toLowerCase()} in the background, softly out of focus. They walk with total authority — long confident strides, straight posture, slight shoulder movement. Camera: slow dolly tracking at mid-distance, full body visible, then cuts to mid-shot as they approach, ending with ${one(o, "finale", "pause & hold at camera").toLowerCase()}. Fabric movement captured as they walk — drape, flow, structure all visible. No fast cuts. Cinematic 4K. This is a luxury fashion show, not a commercial.`,
+    still: (o, gd) =>
+      `Editorial runway still — the person from the photo wearing ${gd} on a ${one(o, "runway", "fashion show catwalk").toLowerCase()}, ${one(o, "bg", "grand show venue").toLowerCase()} with dramatic runway lighting, strong frontal key light. Total authority, straight posture. Cinematic photograph, shallow depth of field, blurred audience. Single photorealistic frame, no text, no logos.`,
   },
   {
     id: "reveal",
@@ -95,6 +105,8 @@ export const FILM_FORMATS: FilmFormat[] = [
     ],
     build: (o, gd) =>
       `Luxury outfit reveal video. The person from the photo wearing ${gd}. Reveal: ${one(o, "style", "slow camera pan upward").toLowerCase()}. Backdrop: ${one(o, "bg", "neutral ivory").toLowerCase()} with soft controlled lighting. Energy: ${one(o, "energy", "composed & editorial").toLowerCase()}. Video builds anticipation — slow, deliberate — emphasising silhouette, fit, and fabric quality throughout. Ending: ${one(o, "end", "hold on full look").toLowerCase()}. Smooth camera movement only, zero fast cuts. The garment commands every frame. Ultra-realistic 4K.`,
+    still: (o, gd) =>
+      `Editorial reveal still — the person from the photo wearing ${gd} against a ${one(o, "bg", "neutral ivory").toLowerCase()} backdrop, soft controlled lighting. Energy: ${one(o, "energy", "composed & editorial").toLowerCase()}. Silhouette and fabric quality emphasised. Cinematic photograph, shallow depth of field, quiet-luxury color grade. Single photorealistic frame, no text, no logos.`,
   },
   {
     id: "slowliving",
@@ -111,6 +123,8 @@ export const FILM_FORMATS: FilmFormat[] = [
     ],
     build: (o, gd) =>
       `Slow living aesthetic fashion video. The person from the photo, serene, wearing ${gd} in a ${one(o, "setting", "morning apartment").toLowerCase()}. Activities: ${many(o, "activity", "morning coffee ritual, looking out window")}. Lighting: ${one(o, "light", "soft morning window light").toLowerCase()}. Pacing: ${one(o, "pace", "slow & dreamy").toLowerCase()} — this is atmosphere, not content. Camera: gentle drifting movement, extreme close-ups on fabric texture, hands, and quiet detail. No posing, no performance — the garment lives naturally in the scene. Cinematic 4K. Quiet, beautiful, worth stopping for.`,
+    still: (o, gd) =>
+      `Slow-living editorial still — the person from the photo, serene, wearing ${gd} in a ${one(o, "setting", "morning apartment").toLowerCase()}, ${one(o, "light", "soft morning window light").toLowerCase()}. Unhurried and natural, the garment living in the scene. Cinematic photograph, shallow depth of field, quiet-luxury color grade. Single photorealistic frame, no text, no logos.`,
   },
   {
     id: "streetstyle",
@@ -126,6 +140,8 @@ export const FILM_FORMATS: FilmFormat[] = [
     ],
     build: (o, gd) =>
       `Street style luxury fashion video. The person from the photo, effortlessly stylish, wearing ${gd} on ${one(o, "loc", "European cobblestone streets").toLowerCase()} during ${one(o, "time", "golden hour").toLowerCase()}. Edit style: ${one(o, "style", "polished editorial").toLowerCase()}. Movement: ${many(o, "movement", "walking toward camera, pausing / looking off-frame")}. Camera follows naturally — wide establishing, mid-body tracking, spontaneous detail shots. Shallow depth of field blurs environment softly. Natural ambient light throughout. The outfit always clearly visible, perfectly styled. Cinematic 4K. No rigs visible. Authentic luxury street presence.`,
+    still: (o, gd) =>
+      `Street style editorial still — the person from the photo, effortlessly stylish, wearing ${gd} on ${one(o, "loc", "European cobblestone streets").toLowerCase()} during ${one(o, "time", "golden hour").toLowerCase()}. Natural ambient light, outfit perfectly styled. Cinematic photograph, shallow depth of field, softly blurred environment. Single photorealistic frame, no text, no logos.`,
   },
   {
     id: "fashionweek",
@@ -142,6 +158,8 @@ export const FILM_FORMATS: FilmFormat[] = [
     ],
     build: (o, gd) =>
       `Fashion week luxury video set in ${one(o, "city", "Paris")}. The person from the photo wearing ${gd}, outfit energy: ${one(o, "outfit", "quiet luxury statement").toLowerCase()}. Scene: ${one(o, "context", "front row arrival").toLowerCase()}. Camera style: ${one(o, "cam", "polished editorial").toLowerCase()}. Ambient city energy — architecture, blurred crowd, soft movement. They navigate the environment with total ease and composure. Mix of wide establishing, mid-body movement, and close detail on outfit and accessories. Natural ambient light. Cinematic 4K. Fashion week energy — controlled, aspirational, editorial.`,
+    still: (o, gd) =>
+      `Fashion week editorial still set in ${one(o, "city", "Paris")} — the person from the photo wearing ${gd}, ${one(o, "context", "front row arrival").toLowerCase()}, outfit energy: ${one(o, "outfit", "quiet luxury statement").toLowerCase()}. Ambient city light, blurred crowd, composed and at ease. Cinematic photograph, shallow depth of field. Single photorealistic frame, no text, no logos.`,
   },
   {
     id: "grwm",
@@ -158,6 +176,8 @@ export const FILM_FORMATS: FilmFormat[] = [
     ],
     build: (o, gd) =>
       `GRWM luxury fashion video for ${one(o, "occasion", "a luxury event").toLowerCase()}. The person from the photo in a ${one(o, "loc", "luxury dressing room").toLowerCase()} styling ${gd}. Mood: ${one(o, "mood", "calm & aspirational").toLowerCase()}. Natural sequence: ${many(o, "beats", "trying on, mirror check, final look walk-away")}. Camera: handheld-steady, intimate close-ups on fabric texture, hands, mirror reflections. Warm personal lighting. Movement feels natural and unhurried. Final shot: confident full-length mirror look. Cinematic quality — personal yet aspirational.`,
+    still: (o, gd) =>
+      `GRWM editorial still for ${one(o, "occasion", "a luxury event").toLowerCase()} — the person from the photo in a ${one(o, "loc", "luxury dressing room").toLowerCase()} styling ${gd}, warm personal lighting. Mood: ${one(o, "mood", "calm & aspirational").toLowerCase()}. Intimate and natural, a confident full-length look. Cinematic photograph, shallow depth of field. Single photorealistic frame, no text, no logos.`,
   },
 ];
 
@@ -184,4 +204,23 @@ export function buildFilmPrompt(
   if (!fmt) return extraText?.trim() || "";
   const extra = extraText?.trim() ? ` ${extraText.trim()}` : "";
   return fmt.build(opts, gd) + extra;
+}
+
+/**
+ * Build a COMPACT cinematic scene for the STILL try-on image so it matches the
+ * reel's mood without the video's motion/camera directives. Mirrors
+ * buildFilmPrompt() but calls each format's still() (scene + light + mood only).
+ * Fed to /api/generate-image as the per-look scene prompt.
+ */
+export function buildStillScene(
+  formatId: string | null,
+  opts: FilmOpts,
+  garmentDesc?: string,
+  extraText?: string,
+): string {
+  const fmt = getFilmFormat(formatId);
+  const gd = garmentDesc?.trim() || "the selected garment";
+  if (!fmt) return extraText?.trim() || "";
+  const extra = extraText?.trim() ? ` ${extraText.trim()}` : "";
+  return fmt.still(opts, gd) + extra;
 }

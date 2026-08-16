@@ -35,6 +35,8 @@ export interface TryOnJob {
   garmentImages?: string[];
   /** Directive for the VIDEO step (Creator film brief); undefined for a spin. */
   prompt?: string;
+  /** Compact cinematic scene for the STILL image (Creator reels); undefined = plain try-on still. */
+  stillPrompt?: string;
   /** Image shown in the island pill + as the modal placeholder. */
   thumbImage: string;
   // ── Display metadata for the modal/island ──

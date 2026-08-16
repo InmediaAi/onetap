@@ -105,7 +105,9 @@ export default function TryOnProvider() {
     const prompt = job.prompt;
 
     (async () => {
-      // 1) Try-on image - always free. (Plain still; the prompt applies to the film.)
+      // 1) Try-on image - always free. Creator reels pass a compact cinematic
+      // scene (job.stillPrompt) so the still matches the reel's mood; spins send
+      // none (plain still). The full film brief (job.prompt) still goes to the video.
       setTryonLoading(true);
       const t0 = Date.now();
       track(EVENTS.GENERATION_STARTED, { kind: "tryon", productId: pid });
@@ -122,6 +124,7 @@ export default function TryOnProvider() {
             userImage: like,
             productImage: pImg,
             productImages: extraViews.length ? [pImg, ...extraViews] : undefined,
+            prompt: job.stillPrompt || undefined,
             productId: pid,
             campaign: getAttribution()?.utm_campaign,
           }),
