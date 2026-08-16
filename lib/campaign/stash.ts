@@ -87,3 +87,63 @@ export async function clearStash(): Promise<void> {
   });
   db.close();
 }
+
+/* ---- /reel landing stash (own key, separate from the FIFA funnel) ---- */
+
+export interface ReelStash {
+  momentId: string | null;
+  bodyImg: string | null;
+}
+
+const REEL_KEY = "reel_resume";
+
+export async function putReelStash(value: ReelStash): Promise<void> {
+  const db = await openDb();
+  if (!db) return;
+  await new Promise<void>((resolve) => {
+    try {
+      const tx = db.transaction(STORE, "readwrite");
+      tx.objectStore(STORE).put(value, REEL_KEY);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+      tx.onabort = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
+  db.close();
+}
+
+export async function getReelStash(): Promise<ReelStash | null> {
+  const db = await openDb();
+  if (!db) return null;
+  const out = await new Promise<ReelStash | null>((resolve) => {
+    try {
+      const tx = db.transaction(STORE, "readonly");
+      const req = tx.objectStore(STORE).get(REEL_KEY);
+      req.onsuccess = () => resolve((req.result as ReelStash) ?? null);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+  db.close();
+  return out;
+}
+
+export async function clearReelStash(): Promise<void> {
+  const db = await openDb();
+  if (!db) return;
+  await new Promise<void>((resolve) => {
+    try {
+      const tx = db.transaction(STORE, "readwrite");
+      tx.objectStore(STORE).delete(REEL_KEY);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+      tx.onabort = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
+  db.close();
+}

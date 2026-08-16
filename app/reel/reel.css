@@ -1,0 +1,340 @@
+/* ============================================================================
+   /reel — standalone consumer landing microsite. All page styles are scoped
+   under .reel-lp so they never leak into the main app. The result-modal chrome
+   (.rl-*, .mf-*) is portaled to <body>, so those rules live UN-scoped at the end.
+   Quiet-luxury mono palette (no accent color), tuned compact + engagement-first.
+   ============================================================================ */
+
+.reel-lp {
+  /* Inherit the home page's palette + fonts (globals.css :root): white canvas,
+     Playfair display serif + Helvetica sans, noir/taupe/hairline greys. */
+  --ink: var(--noir);
+  --paper: var(--ivory);
+  --bg: var(--ivory);
+  --line: var(--stone-soft);
+  --line-2: var(--stone-hair);
+  --slate: var(--taupe);
+  --soft: var(--ivory-panel);
+  --serif: var(--font-display), "Helvetica Neue", Arial, sans-serif;
+
+  color: var(--ink);
+  background: var(--bg);
+  min-height: 100vh;
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.reel-lp .serif { font-family: var(--serif); }
+.reel-lp .wrap { width: 100%; max-width: 1160px; margin: 0 auto; padding: 0 24px; }
+
+/* ---- nav ---- */
+.reel-lp .nav {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: saturate(1.2) blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+.reel-lp .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 62px; }
+.reel-lp .logo { display: flex; align-items: baseline; gap: 8px; }
+.reel-lp .logo .mark { font-size: 21px; font-weight: 500; letter-spacing: -0.01em; }
+.reel-lp .logo .tag { font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--slate); }
+.reel-lp .nav-links { display: flex; align-items: center; gap: 18px; }
+.reel-lp .nav-links .link { font-size: 14px; color: var(--slate); text-decoration: none; }
+.reel-lp .nav-links .link:hover { color: var(--ink); }
+.reel-lp .rl-signin {
+  background: none; border: none; cursor: pointer;
+  font-size: 14px; color: var(--slate); padding: 0;
+}
+.reel-lp .rl-signin:hover { color: var(--ink); }
+
+.reel-lp .btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: var(--ink); color: var(--paper);
+  border: 1px solid var(--ink); border-radius: 999px;
+  font-size: 14px; font-weight: 500; letter-spacing: 0.01em;
+  padding: 10px 20px; text-decoration: none; cursor: pointer;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+.reel-lp .btn:hover { opacity: 0.88; }
+.reel-lp .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* ---- hero ---- */
+.reel-lp .hero { padding: 40px 0 20px; }
+.reel-lp .hero-grid {
+  display: grid;
+  /* Two equal 50/50 columns. minmax(0, 1fr) on both keeps content (the rail's
+     max-content track, the card's moment row) from ever pushing past the grid. */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 40px;
+  align-items: start;
+}
+.reel-lp .hero-copy { padding-top: 8px; min-width: 0; }
+.reel-lp .label {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 12px; letter-spacing: 0.04em; color: var(--slate);
+  text-transform: uppercase;
+}
+.reel-lp .label .dot { width: 6px; height: 6px; border-radius: 999px; background: var(--ink); }
+.reel-lp .hero h1 {
+  font-family: var(--serif); font-weight: 400;
+  font-size: clamp(34px, 5vw, 54px); line-height: 1.04;
+  letter-spacing: -0.015em; margin: 14px 0 0;
+}
+.reel-lp .hero h1 em { font-style: italic; }
+.reel-lp .lede { font-size: 17px; line-height: 1.5; color: var(--slate); margin: 16px 0 0; max-width: 30em; }
+.reel-lp .lede strong { color: var(--ink); font-weight: 500; }
+.reel-lp .proofline { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 20px; }
+.reel-lp .proofline span { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--slate); }
+.reel-lp .proofline b { width: 5px; height: 5px; border-radius: 999px; background: var(--ink); display: inline-block; }
+
+/* ---- try-on-in-action rail (sits in the hero's left column, below the copy) ---- */
+.reel-lp .tia { margin-top: 36px; min-width: 0; max-width: 100%; }
+.reel-lp .tia-eyebrow { display: block; font-style: italic; font-size: 15px; color: var(--slate); margin-bottom: 14px; }
+.reel-lp .tia-rail { overflow: hidden; }
+.reel-lp .tia-track { display: flex; width: max-content; animation: reelScroll 52s linear infinite; }
+.reel-lp .tia-rail:hover .tia-track { animation-play-state: paused; }
+.reel-lp .tia-card { flex: 0 0 auto; width: 176px; margin-right: 14px; }
+.reel-lp .tia-poster {
+  position: relative; display: block; aspect-ratio: 9 / 16;
+  border: 1px solid var(--line); overflow: hidden; background: var(--ivory-panel);
+}
+.reel-lp .tia-poster video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+@keyframes reelScroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+/* ---- the maker card ---- */
+.reel-lp .creator {
+  /* Reset the unscoped global `.creator` (Creator page) that leaks in via
+     globals.css: max-width:1000px + margin:auto + padding. min-width:0 lets this
+     grid item shrink to its 50% track so the moments row scrolls instead of
+     ballooning the card to content width. */
+  max-width: none;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 18px 50px rgba(11, 11, 11, 0.08);
+  overflow: hidden;
+}
+.reel-lp .c-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 15px 20px; border-bottom: 1px solid var(--line);
+}
+.reel-lp .c-head .t { font-size: 18px; font-weight: 500; }
+.reel-lp .steps-ind { display: flex; gap: 6px; }
+.reel-lp .steps-ind i { width: 22px; height: 4px; border-radius: 999px; background: var(--line); }
+.reel-lp .steps-ind i.on { background: var(--ink); }
+.reel-lp .c-body { padding: 18px 20px; display: flex; flex-direction: column; gap: 18px; }
+.reel-lp .field { min-width: 0; }
+.reel-lp .f-label {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 14px; font-weight: 500; margin-bottom: 10px;
+}
+.reel-lp .f-label > span:first-child { display: inline-flex; align-items: baseline; gap: 8px; }
+.reel-lp .stepno { font-family: var(--serif); font-style: italic; font-size: 15px; color: var(--slate); }
+.reel-lp .f-label .ok { font-size: 12.5px; color: var(--slate); font-weight: 400; }
+
+/* upload */
+.reel-lp .up {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 5px; text-align: center;
+  border: 1.5px dashed var(--line-2); border-radius: 14px;
+  background: var(--soft); cursor: pointer;
+  /* portrait rectangle, centered — matches a phone photo so the whole image shows */
+  width: 190px; aspect-ratio: 3 / 4; margin: 0 auto;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.reel-lp .up:hover { border-color: var(--ink); }
+.reel-lp .up input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.reel-lp .up.filled { border-style: solid; border-color: var(--line); background: var(--paper); }
+.reel-lp .up.filled .u-icon,
+.reel-lp .up.filled .u-t,
+.reel-lp .up.filled .u-s { display: none; }
+.reel-lp .up .preview { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: var(--soft); border-radius: 12px; }
+.reel-lp .u-icon {
+  display: flex; align-items: center; justify-content: center;
+  width: 36px; height: 36px; border-radius: 999px; border: 1px solid var(--line-2);
+  font-size: 18px; color: var(--ink);
+}
+.reel-lp .u-t { font-size: 14px; font-weight: 500; }
+.reel-lp .u-s { font-size: 12px; color: var(--slate); }
+.reel-lp .up-warn {
+  position: absolute; left: 10px; bottom: 10px;
+  background: rgba(255, 255, 255, 0.94); border: 1px solid var(--line);
+  border-radius: 8px; padding: 4px 8px; font-size: 11px; color: var(--slate);
+}
+.reel-lp .up-warn.bad { color: #b42318; border-color: rgba(180, 35, 24, 0.4); }
+.reel-lp .up-err { font-size: 12px; color: var(--slate); margin: 10px 0 0; }
+
+/* moments — a horizontal scroll row so the chips use the card's width */
+.reel-lp .moments-grid {
+  display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px;
+  min-width: 0; max-width: 100%;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.reel-lp .moments-grid::-webkit-scrollbar { display: none; }
+.reel-lp .mp {
+  flex: 0 0 auto; width: 152px; scroll-snap-align: start;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+  text-align: left; cursor: pointer;
+  background: var(--ivory-panel);
+  border: 1px solid var(--line); border-radius: 13px;
+  padding: 12px 13px; transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+.reel-lp .mp:hover { border-color: var(--line-2); }
+.reel-lp .mp.sel {
+  border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink);
+  background: var(--ivory);
+}
+.reel-lp .mp-emoji {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 34px; height: 34px; border-radius: 10px; margin-bottom: 2px;
+  background: var(--ivory); border: 1px solid var(--line);
+  font-size: 18px; line-height: 1;
+}
+.reel-lp .mp-label { font-size: 13.5px; font-weight: 500; display: inline-flex; align-items: center; gap: 5px; }
+.reel-lp .mp-label .star { font-size: 11px; color: var(--slate); }
+.reel-lp .mp-sub { font-size: 11.5px; color: var(--slate); line-height: 1.35; }
+
+/* foot */
+.reel-lp .c-foot { padding: 16px 20px; border-top: 1px solid var(--line); }
+.reel-lp .c-foot .btn { width: 100%; justify-content: center; padding: 12px; font-size: 15px; }
+.reel-lp .hint { font-size: 12px; color: var(--slate); text-align: center; margin-top: 9px; }
+
+/* ---- more ways to try (navigation cards) ---- */
+.reel-lp .reel-nav { padding: 56px 0 44px; }
+.reel-lp .sec-head { text-align: center; max-width: 640px; margin: 0 auto 30px; }
+.reel-lp .sec-head .label { justify-content: center; }
+.reel-lp .sec-head h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(26px, 4vw, 38px); margin: 10px 0 8px; }
+.reel-lp .sec-head p { color: var(--slate); font-size: 15px; }
+.reel-lp .nav-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.reel-lp .nav-card {
+  display: flex; flex-direction: column; gap: 8px;
+  text-decoration: none; color: var(--ink);
+  background: var(--paper); border: 1px solid var(--line); border-radius: 16px;
+  padding: 26px 24px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+.reel-lp .nav-card:hover {
+  border-color: var(--line-2);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.07);
+  transform: translateY(-2px);
+}
+.reel-lp .nc-k { font-family: var(--serif); font-weight: 400; font-size: 24px; letter-spacing: -0.01em; }
+.reel-lp .nc-sub { font-size: 14px; color: var(--slate); line-height: 1.5; max-width: 34ch; }
+.reel-lp .nc-go { margin-top: 6px; font-size: 13.5px; font-weight: 500; color: var(--ink); }
+.reel-lp .nav-card:hover .nc-go { text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---- footer ---- */
+.reel-lp footer { border-top: 1px solid var(--line); padding: 34px 0; }
+.reel-lp .foot-inner { display: flex; align-items: flex-start; justify-content: space-between; gap: 32px; flex-wrap: wrap; }
+.reel-lp .roman { font-size: 12.5px; color: var(--slate); margin-top: 10px; }
+.reel-lp .rl-foot-links { font-size: 12.5px; margin-top: 4px; }
+.reel-lp .rl-foot-links a { color: var(--slate); text-decoration: none; }
+.reel-lp .rl-foot-links a:hover { color: var(--ink); }
+.reel-lp .legal { font-size: 12px; color: var(--slate); line-height: 1.55; max-width: 46ch; }
+
+/* ---- sticky mobile CTA ---- */
+.reel-lp .sticky-cta { display: none; }
+
+/* ---- responsive ---- */
+@media (max-width: 900px) {
+  .reel-lp .hero-grid { grid-template-columns: 1fr; gap: 28px; }
+  .reel-lp .nav-cards { grid-template-columns: 1fr; }
+  .reel-lp .tia-card { width: 150px; }
+}
+@media (max-width: 560px) {
+  .reel-lp .wrap { padding: 0 16px; }
+  .reel-lp .nav-links .link { display: none; }
+  .reel-lp .hero { padding: 26px 0 14px; }
+  .reel-lp .btn { padding: 9px 16px; }
+  .reel-lp .sticky-cta {
+    display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(10px);
+    border-top: 1px solid var(--line);
+  }
+  .reel-lp .sticky-cta .btn { width: 100%; justify-content: center; }
+}
+
+/* ============================================================================
+   Result-modal chrome — portaled to <body>, so UN-scoped (mirrors the FIFA
+   vf/mf rules, but only loaded on /reel).
+   ============================================================================ */
+.rl-pv {
+  position: absolute; top: 10px; left: 10px; z-index: 3;
+  background: rgba(255, 255, 255, 0.92); color: #0b0b0b;
+  font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
+  padding: 3px 8px; border-radius: 6px;
+}
+.rl-wm {
+  position: absolute; bottom: 10px; left: 0; right: 0; z-index: 3;
+  text-align: center; font-family: var(--font-display), "Helvetica Neue", Arial, sans-serif;
+  font-size: 13px; color: rgba(255, 255, 255, 0.92); text-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+.mf-row { display: flex; gap: 10px; }
+.mf-btn {
+  flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  background: #0b0b0b; color: #fff; border: 1px solid #0b0b0b; border-radius: 999px;
+  font-size: 13.5px; font-weight: 500; padding: 11px; cursor: pointer;
+}
+.mf-btn:hover { opacity: 0.88; }
+.mf-btn.alt { background: transparent; color: #0b0b0b; }
+.mf-share {
+  width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  background: none; border: none; cursor: pointer; margin-top: 10px;
+  font-size: 13px; color: rgba(11, 11, 11, 0.6);
+}
+.mf-share:hover { color: #0b0b0b; }
+
+/* ---- veil + sheet (membership / auth) — scoped root stays under .reel-lp so it
+   inherits the palette, but the veil is fixed full-screen. ---- */
+.reel-veil {
+  position: fixed; inset: 0; z-index: 200;
+  display: flex; align-items: center; justify-content: center; padding: 20px;
+  background: rgba(255, 255, 255, 0.75); backdrop-filter: blur(8px);
+}
+.reel-veil .sheet {
+  position: relative; width: 100%; max-width: 420px;
+  background: #fff; border: 1px solid rgba(11, 11, 11, 0.1); border-radius: 18px;
+  box-shadow: 0 30px 80px rgba(11, 11, 11, 0.22); padding: 28px;
+  text-align: center;
+}
+.reel-veil .s-close {
+  position: absolute; top: 14px; right: 16px; background: none; border: none;
+  font-size: 22px; line-height: 1; color: rgba(11, 11, 11, 0.4); cursor: pointer;
+}
+.reel-veil .label {
+  display: inline-block; font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase;
+  color: rgba(11, 11, 11, 0.55);
+}
+.reel-veil h3 { font-family: var(--font-display), "Helvetica Neue", Arial, sans-serif; font-weight: 400; font-size: 26px; margin: 8px 0 12px; }
+.reel-veil .s-body { font-size: 14.5px; line-height: 1.5; color: rgba(11, 11, 11, 0.6); }
+.reel-veil .s-price { font-size: 30px; margin: 14px 0; }
+.reel-veil .s-price span { font-family: system-ui, sans-serif; font-size: 13px; color: rgba(11, 11, 11, 0.55); }
+.reel-veil .s-list { display: grid; gap: 8px; text-align: left; margin: 16px 0; }
+.reel-veil .s-list div { font-size: 13.5px; color: rgba(11, 11, 11, 0.72); padding-left: 20px; position: relative; }
+.reel-veil .s-list div::before { content: "—"; position: absolute; left: 0; color: rgba(11, 11, 11, 0.4); }
+.reel-veil .s-btn {
+  display: inline-flex; align-items: center; justify-content: center; width: 100%;
+  background: #0b0b0b; color: #fff; border: 1px solid #0b0b0b; border-radius: 999px;
+  font-size: 15px; font-weight: 500; padding: 13px; margin-top: 8px; cursor: pointer; text-decoration: none;
+}
+.reel-veil .s-btn:hover { opacity: 0.88; }
+.reel-veil .s-note { font-size: 12px; color: rgba(11, 11, 11, 0.5); margin-top: 12px; }
+.reel-veil .rl-oauth { display: grid; gap: 10px; margin: 18px 0 4px; }
+.reel-veil .oauth {
+  display: inline-flex; align-items: center; justify-content: center;
+  background: #fff; border: 1px solid rgba(11, 11, 11, 0.18); border-radius: 999px;
+  font-size: 14.5px; font-weight: 500; padding: 12px; cursor: pointer; color: #0b0b0b;
+}
+.reel-veil .oauth:hover { background: rgba(11, 11, 11, 0.04); }

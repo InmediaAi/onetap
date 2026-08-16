@@ -1106,3 +1106,24 @@ drop policy if exists "public read onboarding reels" on onboarding_reels;
 create policy "public read onboarding reels"
   on onboarding_reels for select
   using (true);
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- Reel showcase — admin-managed clip URLs for the auto-scrolling "Reels made on
+-- OneTap" rail on the /reel landing. Separate from tryon_showcase so the reel
+-- page can show different references than the Curator hero. Singleton row;
+-- public read. Empty = the rail is hidden.
+-- ═══════════════════════════════════════════════════════════════════════════
+create table if not exists reel_showcase (
+  id         text primary key default 'default',
+  clip_urls  text[] not null default '{}',
+  updated_at timestamptz not null default now()
+);
+
+insert into reel_showcase (id) values ('default') on conflict (id) do nothing;
+
+alter table reel_showcase enable row level security;
+
+drop policy if exists "public read reel showcase" on reel_showcase;
+create policy "public read reel showcase"
+  on reel_showcase for select
+  using (true);
