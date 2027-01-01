@@ -5,8 +5,8 @@
   --cp-ash: #6b6b6b;
   --cp-rule: rgba(0, 0, 0, 0.12);
   --cp-bronze: #7d6652;
-  --cp-display: var(--font-cp-display), "Bodoni Moda", Didot, Georgia, serif;
-  --cp-sans: var(--font-cp-sans), Inter, "Helvetica Neue", Arial, sans-serif;
+  --cp-display: "Bodoni Moda", Didot, Georgia, serif;
+  --cp-sans: Inter, "Helvetica Neue", Arial, sans-serif;
   background: var(--cp-paper);
   color: var(--cp-ink);
   font-family: var(--cp-sans);
