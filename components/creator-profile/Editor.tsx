@@ -258,7 +258,6 @@ export default function Editor({ initial }: { initial: CreatorProfile }) {
                 >
                   <option value="self_reported">Self-reported</option>
                   <option value="public_info">Public</option>
-                  <option value="verified_connected_account">Verified</option>
                 </select>
               </label>
             </div>

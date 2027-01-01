@@ -14,8 +14,8 @@ Creators sign in with the same OneTap Atelier account (Google / Apple via existi
 
 ## Apply the migration (do not run on live without approval)
 
-1. Review `supabase/migrations/20270101000000_creator_profile.sql`.
-2. Apply it on a **non-production** Supabase project, or locally with `scripts/test-creator-profile-rls.sh`.
+1. Review `supabase/migrations/20270101000000_creator_profile.sql` and `supabase/migrations/20270101000001_creator_profile_hardening.sql`.
+2. Apply both, in order, on a **non-production** Supabase project, or locally with `scripts/test-creator-profile-rls.sh`.
 3. In Supabase: Project Settings → API → Exposed schemas → add `creator_profile`.
 4. Confirm the new buckets exist: `cp-avatars`, `cp-portfolio`, `cp-analytics-screenshots`.
 5. Do **not** apply this to the live onetapatelier.com database until Mitul approves.

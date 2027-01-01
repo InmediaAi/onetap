@@ -123,8 +123,14 @@ create table if not exists creator_profile.slug_history (
   changed_at timestamptz not null default now()
 );
 
+-- Runs as definer so the reserved-slug and slug-history checks still work
+-- when the calling role cannot read those tables.
 create or replace function creator_profile.check_reserved_slug()
-returns trigger language plpgsql as $$
+returns trigger
+language plpgsql
+security definer
+set search_path = creator_profile, pg_temp
+as $$
 begin
   if exists (select 1 from creator_profile.reserved_slugs r where r.slug = new.slug) then
     raise exception 'Slug % is reserved', new.slug;
@@ -138,6 +144,8 @@ begin
   return new;
 end $$;
 
+revoke all on function creator_profile.check_reserved_slug() from public, anon, authenticated;
+
 drop trigger if exists profiles_reserved_slug on creator_profile.profiles;
 create trigger profiles_reserved_slug
   before insert or update of slug on creator_profile.profiles
@@ -145,7 +153,7 @@ create trigger profiles_reserved_slug
 
 create or replace function creator_profile.record_slug_change()
 returns trigger language plpgsql security definer
-set search_path = creator_profile as $$
+set search_path = creator_profile, pg_temp as $$
 begin
   if new.slug <> old.slug then
     delete from creator_profile.slug_history
@@ -162,6 +170,26 @@ drop trigger if exists profiles_slug_history on creator_profile.profiles;
 create trigger profiles_slug_history
   after update of slug on creator_profile.profiles
   for each row execute function creator_profile.record_slug_change();
+
+revoke all on function creator_profile.record_slug_change() from public, anon, authenticated;
+
+-- Clients may not label their own stats as verified. Only the service role may.
+create or replace function creator_profile.guard_verified_source()
+returns trigger
+language plpgsql
+set search_path = creator_profile, pg_temp
+as $$
+begin
+  if new.source = 'verified_connected_account'
+     and current_user is distinct from 'service_role'
+     and current_user is distinct from 'postgres'
+     and current_user is distinct from 'supabase_admin' then
+    raise exception 'verified_connected_account can only be set by the server';
+  end if;
+  return new;
+end $$;
+
+revoke all on function creator_profile.guard_verified_source() from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------
 -- Child tables
@@ -340,12 +368,27 @@ create index if not exists page_views_profile_idx on creator_profile.page_views 
 -- ---------------------------------------------------------------------
 create or replace function creator_profile.owns_profile(p_profile_id uuid)
 returns boolean language sql stable security definer
-set search_path = creator_profile as $$
+set search_path = creator_profile, pg_temp as $$
   select exists (
     select 1 from creator_profile.profiles p
     where p.id = p_profile_id and p.user_id = auth.uid()
   );
 $$;
+
+revoke all on function creator_profile.owns_profile(uuid) from public, anon;
+grant execute on function creator_profile.owns_profile(uuid) to authenticated, service_role;
+
+create or replace function creator_profile.section_shown(p_visibility jsonb, p_key text)
+returns boolean
+language sql
+immutable
+set search_path = creator_profile, pg_temp
+as $$
+  select coalesce((p_visibility ->> p_key)::boolean, true);
+$$;
+
+revoke all on function creator_profile.section_shown(jsonb, text) from public;
+grant execute on function creator_profile.section_shown(jsonb, text) to anon, authenticated, service_role;
 
 -- ---------------------------------------------------------------------
 -- RLS
@@ -386,11 +429,22 @@ begin
   ]
   loop
     execute format('drop policy if exists %I_owner_all on creator_profile.%I', t, t);
-    execute format(
-      'create policy %I_owner_all on creator_profile.%I for all to authenticated
-       using (creator_profile.owns_profile(profile_id))
-       with check (creator_profile.owns_profile(profile_id))', t, t
-    );
+    if t in ('social_metrics', 'audience_insights') then
+      execute format(
+        'create policy %I_owner_all on creator_profile.%I for all to authenticated
+         using (creator_profile.owns_profile(profile_id))
+         with check (
+           creator_profile.owns_profile(profile_id)
+           and source is distinct from ''verified_connected_account''
+         )', t, t
+      );
+    else
+      execute format(
+        'create policy %I_owner_all on creator_profile.%I for all to authenticated
+         using (creator_profile.owns_profile(profile_id))
+         with check (creator_profile.owns_profile(profile_id))', t, t
+      );
+    end if;
   end loop;
 end $$;
 
@@ -414,6 +468,16 @@ create policy ai_owner_select on creator_profile.ai_generations
 drop policy if exists slug_history_owner_select on creator_profile.slug_history;
 create policy slug_history_owner_select on creator_profile.slug_history
   for select to authenticated using (creator_profile.owns_profile(profile_id));
+
+drop trigger if exists social_metrics_guard_verified on creator_profile.social_metrics;
+create trigger social_metrics_guard_verified
+  before insert or update of source on creator_profile.social_metrics
+  for each row execute function creator_profile.guard_verified_source();
+
+drop trigger if exists audience_insights_guard_verified on creator_profile.audience_insights;
+create trigger audience_insights_guard_verified
+  before insert or update of source on creator_profile.audience_insights
+  for each row execute function creator_profile.guard_verified_source();
 
 -- reserved_slugs: no client policies
 
@@ -451,14 +515,17 @@ select
   p.photo_url,
   p.location,
   p.niches,
-  p.bio,
+  case when creator_profile.section_shown(p.section_visibility, 'about') then p.bio end as bio,
   p.intro,
   p.availability,
   p.turnaround,
   p.usage_rights,
   case when p.show_contact_email then p.contact_email end as contact_email,
-  p.about,
-  p.ugc_capabilities,
+  case when creator_profile.section_shown(p.section_visibility, 'about') then p.about end as about,
+  case
+    when creator_profile.section_shown(p.section_visibility, 'capabilities') then p.ugc_capabilities
+    else '{}'::text[]
+  end as ugc_capabilities,
   p.layout_preset,
   p.section_visibility,
   p.section_order,
@@ -470,18 +537,26 @@ select
     ) order by sa.sort_order), '[]'::jsonb)
      from creator_profile.social_accounts sa
     where sa.profile_id = p.id and sa.show_on_profile) as socials,
-  (select coalesce(jsonb_agg(jsonb_build_object(
-      'platform', m.platform, 'metric_key', m.metric_key, 'metric_label', m.metric_label,
-      'value_text', m.value_text, 'value_numeric', m.value_numeric,
-      'source', m.source, 'as_of_date', m.as_of_date
-    ) order by m.sort_order), '[]'::jsonb)
-     from creator_profile.social_metrics m
-    where m.profile_id = p.id and m.is_visible) as metrics,
-  (select jsonb_build_object(
-      'top_countries', a.top_countries, 'age_groups', a.age_groups,
-      'gender_split', a.gender_split, 'source', a.source, 'as_of_date', a.as_of_date)
-     from creator_profile.audience_insights a
-    where a.profile_id = p.id and a.is_visible) as audience,
+  case
+    when creator_profile.section_shown(p.section_visibility, 'audience') then
+      (select coalesce(jsonb_agg(jsonb_build_object(
+          'platform', m.platform, 'metric_key', m.metric_key, 'metric_label', m.metric_label,
+          'value_text', m.value_text, 'value_numeric', m.value_numeric,
+          'source', m.source, 'as_of_date', m.as_of_date
+        ) order by m.sort_order), '[]'::jsonb)
+         from creator_profile.social_metrics m
+        where m.profile_id = p.id and m.is_visible)
+    else '[]'::jsonb
+  end as metrics,
+  case
+    when creator_profile.section_shown(p.section_visibility, 'audience') then
+      (select jsonb_build_object(
+          'top_countries', a.top_countries, 'age_groups', a.age_groups,
+          'gender_split', a.gender_split, 'source', a.source, 'as_of_date', a.as_of_date)
+         from creator_profile.audience_insights a
+        where a.profile_id = p.id and a.is_visible)
+    else null
+  end as audience,
   (select coalesce(jsonb_agg(jsonb_build_object(
       'id', i.id, 'media_type', i.media_type, 'media_url', i.media_url,
       'poster_url', i.poster_url, 'title', i.title, 'caption', i.caption,
@@ -489,27 +564,43 @@ select
       'work_kind', i.work_kind, 'duration_seconds', i.duration_seconds
     ) order by i.sort_order), '[]'::jsonb)
      from creator_profile.portfolio_items i
-    where i.profile_id = p.id and i.is_visible) as portfolio,
-  (select coalesce(jsonb_agg(jsonb_build_object(
-      'id', s.id, 'name', s.name, 'description', s.description,
-      'deliverables', s.deliverables,
-      'starting_price', case when s.rate_visibility = 'show_price' then s.starting_price end,
-      'currency', case when s.rate_visibility = 'show_price' then s.currency end,
-      'rate_visibility', s.rate_visibility,
-      'turnaround', s.turnaround, 'usage_rights', s.usage_rights,
-      'is_featured', s.is_featured
-    ) order by s.sort_order), '[]'::jsonb)
-     from creator_profile.services s
-    where s.profile_id = p.id and s.is_visible and s.rate_visibility <> 'hidden') as services,
-  (select coalesce(jsonb_agg(jsonb_build_object('brand_name', b.brand_name) order by b.sort_order), '[]'::jsonb)
-     from creator_profile.past_brands b
-    where b.profile_id = p.id and b.is_visible) as brands,
-  (select coalesce(jsonb_agg(jsonb_build_object(
-      'id', t.id, 'quote', t.quote, 'author_name', t.author_name,
-      'author_role', t.author_role, 'brand_name', t.brand_name
-    ) order by t.sort_order), '[]'::jsonb)
-     from creator_profile.testimonials t
-    where t.profile_id = p.id and t.is_visible) as testimonials
+    where i.profile_id = p.id and i.is_visible
+      and (
+        (i.media_type = 'image' and creator_profile.section_shown(p.section_visibility, 'photos'))
+        or (i.media_type = 'video' and creator_profile.section_shown(p.section_visibility, 'videos'))
+      )) as portfolio,
+  case
+    when creator_profile.section_shown(p.section_visibility, 'services') then
+      (select coalesce(jsonb_agg(jsonb_build_object(
+          'id', s.id, 'name', s.name, 'description', s.description,
+          'deliverables', s.deliverables,
+          'starting_price', case when s.rate_visibility = 'show_price' then s.starting_price end,
+          'currency', case when s.rate_visibility = 'show_price' then s.currency end,
+          'rate_visibility', s.rate_visibility,
+          'turnaround', s.turnaround, 'usage_rights', s.usage_rights,
+          'is_featured', s.is_featured
+        ) order by s.sort_order), '[]'::jsonb)
+         from creator_profile.services s
+        where s.profile_id = p.id and s.is_visible and s.rate_visibility <> 'hidden')
+    else '[]'::jsonb
+  end as services,
+  case
+    when creator_profile.section_shown(p.section_visibility, 'brands') then
+      (select coalesce(jsonb_agg(jsonb_build_object('brand_name', b.brand_name) order by b.sort_order), '[]'::jsonb)
+         from creator_profile.past_brands b
+        where b.profile_id = p.id and b.is_visible)
+    else '[]'::jsonb
+  end as brands,
+  case
+    when creator_profile.section_shown(p.section_visibility, 'testimonials') then
+      (select coalesce(jsonb_agg(jsonb_build_object(
+          'id', t.id, 'quote', t.quote, 'author_name', t.author_name,
+          'author_role', t.author_role, 'brand_name', t.brand_name
+        ) order by t.sort_order), '[]'::jsonb)
+         from creator_profile.testimonials t
+        where t.profile_id = p.id and t.is_visible)
+    else '[]'::jsonb
+  end as testimonials
 from creator_profile.profiles p
 where p.status = 'published';
 
@@ -528,6 +619,11 @@ grant select on creator_profile.public_slug_redirects to anon, authenticated, se
 grant all on all tables in schema creator_profile to service_role;
 grant all on all sequences in schema creator_profile to service_role;
 grant execute on all functions in schema creator_profile to service_role;
+revoke all on function creator_profile.check_reserved_slug() from public, anon, authenticated;
+revoke all on function creator_profile.record_slug_change() from public, anon, authenticated;
+revoke all on function creator_profile.guard_verified_source() from public, anon, authenticated;
+revoke all on function creator_profile.owns_profile(uuid) from public, anon;
+grant execute on function creator_profile.owns_profile(uuid) to authenticated, service_role;
 
 -- ---------------------------------------------------------------------
 -- Storage buckets (Supabase only). Prefixed cp- so they never touch `avatars`.

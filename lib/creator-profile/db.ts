@@ -258,7 +258,7 @@ export async function dbSaveOwner(userId: string, profile: CreatorProfile): Prom
         metric_key: m.key || "custom",
         metric_label: m.label,
         value_text: m.value,
-        source: m.source,
+        source: m.source === "verified_connected_account" ? "self_reported" : m.source,
         as_of_date: m.asOf,
         is_visible: m.visible !== false,
         sort_order: i,
@@ -273,7 +273,7 @@ export async function dbSaveOwner(userId: string, profile: CreatorProfile): Prom
       top_countries: profile.audience.topCountries ?? [],
       age_groups: profile.audience.ageGroups ?? [],
       gender_split: profile.audience.genderSplit ?? [],
-      source: profile.audience.source,
+      source: profile.audience.source === "verified_connected_account" ? "self_reported" : profile.audience.source,
       as_of_date: profile.audience.asOf || null,
     });
   }
