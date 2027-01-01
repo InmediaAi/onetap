@@ -1,4 +1,11 @@
-import type { TryOnProvider, VideoProvider, IdentityProvider } from "@/lib/ai/types";
+import type { TryOnProvider, VideoProvider, IdentityProvider, TextProvider } from "@/lib/ai/types";
+import {
+  AnthropicTextProvider,
+  GeminiTextProvider,
+  GrokTextProvider,
+  MockTextProvider,
+  OpenAITextProvider,
+} from "@/lib/ai/providers/text";
 import {
   MockTryOnProvider,
   MockVideoProvider,
@@ -104,6 +111,14 @@ const IDENTITY_REGISTRY: Record<string, ProviderDescriptor<IdentityProvider>> = 
   },
 };
 
+const TEXT_REGISTRY: Record<string, ProviderDescriptor<TextProvider>> = {
+  mock: { requiredEnv: [], create: () => new MockTextProvider() },
+  openai: { requiredEnv: ["OPENAI_API_KEY"], create: () => new OpenAITextProvider() },
+  anthropic: { requiredEnv: ["ANTHROPIC_API_KEY"], create: () => new AnthropicTextProvider() },
+  gemini: { requiredEnv: ["GEMINI_API_KEY"], create: () => new GeminiTextProvider() },
+  grok: { requiredEnv: ["XAI_API_KEY"], create: () => new GrokTextProvider() },
+};
+
 /** Pick a provider from env, validating its keys (fail loud). */
 function select<T>(
   registry: Record<string, ProviderDescriptor<T>>,
@@ -137,6 +152,18 @@ export function getIdentityProvider(): IdentityProvider {
   return select(IDENTITY_REGISTRY, "IDENTITY_PROVIDER");
 }
 
+/** Text drafting for Creator Profile and other copy tools. Defaults to mock. */
+export function getTextProvider(): TextProvider {
+  return select(TEXT_REGISTRY, "TEXT_PROVIDER");
+}
+
+export function isTextProviderConfigured(): boolean {
+  const name = process.env.TEXT_PROVIDER || "mock";
+  const descriptor = TEXT_REGISTRY[name];
+  if (!descriptor) return false;
+  return descriptor.requiredEnv.every((k) => Boolean(process.env[k]));
+}
+
 /** Diagnostic view: what's selected and which providers are configured. */
 export function providerStatus() {
   const configured = <T>(registry: Record<string, ProviderDescriptor<T>>) =>
@@ -162,6 +189,11 @@ export function providerStatus() {
       selected: process.env.IDENTITY_PROVIDER || "mock",
       model: identityModel() ?? null,
       configured: configured(IDENTITY_REGISTRY),
+    },
+    text: {
+      selected: process.env.TEXT_PROVIDER || "mock",
+      model: process.env.TEXT_MODEL ?? null,
+      configured: configured(TEXT_REGISTRY),
     },
   };
 }
