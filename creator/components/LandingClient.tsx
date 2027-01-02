@@ -135,7 +135,7 @@ function PasteBlock({
           {loading ? "Looking up" : "Build my page"}
         </button>
       </div>
-      <div className="field-error">{error}</div>
+      <div className="field-error" role={error ? "alert" : undefined}>{error}</div>
       {showChips ? (
         <div className="handle-chips" aria-label="Example handles">
           {HANDLE_CHIPS.map((chip, index) => (
@@ -183,9 +183,20 @@ export default function LandingClient({
     }
   }, []);
 
+  function looksLikeProfileLink(value: string): boolean {
+    const trimmed = value.trim();
+    if (!trimmed) return false;
+    if (/instagram\.com|tiktok\.com|youtube\.com|youtu\.be|x\.com|twitter\.com/i.test(trimmed)) return true;
+    return /^@?[A-Za-z0-9._]{2,30}$/.test(trimmed);
+  }
+
   async function findProfile() {
     setError("");
     setLookup(null);
+    if (!looksLikeProfileLink(text)) {
+      setError("Paste an Instagram, TikTok, YouTube, or X link.");
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch("/api/lookup", {
@@ -272,7 +283,7 @@ export default function LandingClient({
       </section>
 
       {loading ? (
-        <section className="wrap section" ref={previewRef}>
+        <section className="wrap section preview-anchor" ref={previewRef}>
           <p className="micro">Preview</p>
           <div className="shimmer" />
           <div className="shimmer" style={{ width: "70%" }} />
@@ -281,7 +292,7 @@ export default function LandingClient({
       ) : null}
 
       {lookup ? (
-        <section className="wrap section" ref={previewRef}>
+        <section className="wrap section preview-anchor" ref={previewRef}>
           <p className="micro">Preview</p>
           <h2>We found @{lookup.handle}</h2>
           <div className="chips">
@@ -340,7 +351,9 @@ export default function LandingClient({
           </div>
 
           <p className="source" style={{ marginTop: 16 }}>
-            Connect Instagram is coming soon. Verified audience insights use Instagram Login. No Instagram password is asked.
+            {lookup.links.some((link) => link.platform === "instagram")
+              ? "Connect Instagram is coming soon. Verified audience insights use Instagram Login. No Instagram password is asked."
+              : "Public lookup fills what it can. You add the rest. No social password is asked."}
           </p>
 
           <form onSubmit={claim} style={{ marginTop: 18 }}>
@@ -426,6 +439,17 @@ export default function LandingClient({
           <p className="micro">The usual options</p>
           <h2>Why not just an email in your bio?</h2>
           <p className="section-deck">A booking needs more than a contact line.</p>
+          <div className="compare-cards">
+            {COMPARE_ROWS.map((row) => (
+              <article className="compare-card" key={row.point}>
+                <h3 className="step-title">{row.point}</h3>
+                <p><span>Email in bio</span>{row.email}</p>
+                <p><span>Link pile</span>{row.pile}</p>
+                <p><span>DM “rates?”</span>{row.dm}</p>
+                <p className="is-page"><span>OneTap page</span>{row.page}</p>
+              </article>
+            ))}
+          </div>
           <div className="compare-wrap">
             <table className="compare">
               <thead>
@@ -481,7 +505,7 @@ export default function LandingClient({
                 : "Published pages a brand can open."}
             </p>
           </div>
-          <div className="creator-rail wrap">
+          <div className="creator-rail">
             {creators.map((creator) => {
               const inner = (
                 <>
