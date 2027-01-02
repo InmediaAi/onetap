@@ -11,3 +11,10 @@ npm-debug.log*
 .vercel
 *.tsbuildinfo
 next-env.d.ts
+creator/node_modules
+creator/.next
+creator/.data
+creator/.env
+creator/.env.local
+creator/next-env.d.ts
+creator/*.tsbuildinfo
