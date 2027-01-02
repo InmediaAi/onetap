@@ -1,0 +1,102 @@
+import "server-only";
+import { demoFixturesEnabled } from "./format";
+import { getDemoProfile } from "./fixtures";
+import {
+  dbGetOwner,
+  dbGetPublic,
+  dbInsertEnquiry,
+  dbListEnquiries,
+  dbRecordView,
+  dbRedirect,
+  dbSaveOwner,
+  dbSchemaReady,
+  dbUpdateEnquiry,
+  dbViewCount,
+} from "./db";
+import {
+  localGetOwner,
+  localGetPublic,
+  localInsertEnquiry,
+  localListEnquiries,
+  localRecordView,
+  localRedirect,
+  localSave,
+  localUpdateEnquiry,
+  localViewCount,
+} from "./local-store";
+import { isSupabaseConfigured } from "./supabase/server";
+import type { CreatorProfile, Enquiry } from "./types";
+
+async function useDatabase(): Promise<boolean> {
+  if (!isSupabaseConfigured()) return false;
+  return dbSchemaReady();
+}
+
+export async function getPublicProfile(slug: string): Promise<{ profile: CreatorProfile | null; redirectTo?: string }> {
+  if (await useDatabase()) {
+    const redirectTo = await dbRedirect(slug);
+    if (redirectTo) return { profile: null, redirectTo };
+    const profile = await dbGetPublic(slug);
+    if (profile) return { profile };
+  } else {
+    const redirectTo = await localRedirect(slug);
+    if (redirectTo) return { profile: null, redirectTo };
+    const profile = await localGetPublic(slug);
+    if (profile) return { profile };
+  }
+  if (demoFixturesEnabled()) {
+    const demo = getDemoProfile(slug);
+    if (demo) return { profile: demo };
+  }
+  return { profile: null };
+}
+
+export async function getOwnerProfile(userId: string): Promise<CreatorProfile | null> {
+  if (await useDatabase()) return dbGetOwner(userId);
+  return localGetOwner(userId);
+}
+
+export async function saveOwnerProfile(userId: string, profile: CreatorProfile): Promise<CreatorProfile> {
+  const next = { ...profile, userId };
+  if (await useDatabase()) return dbSaveOwner(userId, next);
+  return localSave(next);
+}
+
+export async function addEnquiry(slug: string, enquiry: Omit<Enquiry, "id" | "status" | "createdAt">) {
+  if (await useDatabase()) {
+    await dbInsertEnquiry(slug, enquiry);
+    return;
+  }
+  const found = await getPublicProfile(slug);
+  if (!found.profile) throw new Error("That profile is not accepting briefs.");
+  await localInsertEnquiry(found.profile.id, {
+    ...enquiry,
+    id: crypto.randomUUID(),
+    status: "new",
+    createdAt: new Date().toISOString(),
+  });
+}
+
+export async function listEnquiries(userId: string): Promise<Enquiry[]> {
+  if (await useDatabase()) return dbListEnquiries(userId);
+  const profile = await localGetOwner(userId);
+  if (!profile) return [];
+  return localListEnquiries(profile.id);
+}
+
+export async function setEnquiryStatus(userId: string, id: string, status: Enquiry["status"]) {
+  if (await useDatabase()) return dbUpdateEnquiry(userId, id, status);
+  const profile = await localGetOwner(userId);
+  if (!profile) return;
+  await localUpdateEnquiry(profile.id, id, status);
+}
+
+export async function recordView(slug: string, source?: string) {
+  if (await useDatabase()) return dbRecordView(slug, source);
+  await localRecordView(slug, source);
+}
+
+export async function viewCount(userId: string, slug: string): Promise<number> {
+  if (await useDatabase()) return dbViewCount(userId);
+  return localViewCount(slug);
+}

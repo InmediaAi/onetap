@@ -1,0 +1,185 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@font-face {
+  font-family: "Schibsted Grotesk";
+  src: url("/fonts/schibsted-grotesk-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Schibsted Grotesk";
+  src: url("/fonts/schibsted-grotesk-latin-500-normal.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Bodoni Moda";
+  src: url("/fonts/bodoni-moda-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Bodoni Moda";
+  src: url("/fonts/bodoni-moda-latin-500-normal.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Bodoni Moda";
+  src: url("/fonts/bodoni-moda-latin-400-italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Cormorant Garamond";
+  src: url("/fonts/cormorant-garamond-latin-400-italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+:root {
+  --ink: #111111;
+  --ash: #656565;
+  --rule: #e6e6e6;
+  --chalk: #f6f6f6;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #fff; color: var(--ink); }
+body {
+  font-family: "Schibsted Grotesk", sans-serif;
+  font-size: 14px;
+  line-height: 1.65;
+}
+img, video { display: block; max-width: 100%; }
+a { color: inherit; text-decoration: none; }
+button, input, select, textarea { font: inherit; }
+:focus-visible { outline: 1px solid var(--ink); outline-offset: 3px; }
+
+.banner {
+  background: #111;
+  color: #fff;
+  text-align: center;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  padding: 8px 16px;
+}
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: #111;
+  color: #fff;
+}
+.header-inner {
+  max-width: 1120px;
+  margin: 0 auto;
+  min-height: 56px;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.wordmark {
+  font-size: 12px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+.quiet { color: #fff; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; background: none; border: 0; cursor: pointer; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+.micro {
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  font-weight: 500;
+  margin: 0 0 10px;
+}
+h1, h2, .display {
+  font-family: "Bodoni Moda", Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1.02;
+  margin: 0;
+}
+h1 { font-size: clamp(40px, 7vw, 72px); margin-bottom: 14px; }
+h2 { font-size: clamp(28px, 4vw, 44px); }
+.promise, .source, .note { color: var(--ash); }
+.hero { display: grid; gap: 28px; padding-top: 48px; padding-bottom: 28px; }
+@media (min-width: 860px) { .hero { grid-template-columns: 1.1fr 0.9fr; align-items: end; } }
+label.micro { display: block; }
+input, textarea, select {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--ink);
+  background: transparent;
+  border-radius: 0;
+  padding: 10px 0;
+  margin-bottom: 14px;
+}
+textarea.paste { min-height: 92px; resize: vertical; }
+.btn, .btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 18px;
+  border-radius: 0;
+  cursor: pointer;
+  letter-spacing: 0.04em;
+}
+.btn { background: #111; color: #fff; border: 1px solid #111; }
+.btn-ghost { background: #fff; color: #111; border: 1px solid #111; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+.field-error { color: #8a1c1c; min-height: 1.2em; }
+.section { padding-top: 42px; padding-bottom: 42px; border-top: 1px solid var(--rule); }
+.cards { display: grid; gap: 18px; }
+@media (min-width: 760px) { .cards { grid-template-columns: repeat(3, 1fr); } }
+.card img { width: 100%; aspect-ratio: 3/4; object-fit: cover; background: var(--chalk); }
+.steps { display: grid; gap: 18px; }
+@media (min-width: 760px) { .steps { grid-template-columns: repeat(3, 1fr); } }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.chip { border: 1px solid var(--rule); padding: 4px 8px; font-size: 12px; }
+.rail {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding-bottom: 8px;
+}
+.rail figure, .rail .tile { flex: 0 0 72%; scroll-snap-align: start; margin: 0; }
+@media (min-width: 760px) { .rail figure, .rail .tile { flex-basis: 28%; } }
+.rail img, .rail video { width: 100%; aspect-ratio: 3/4; object-fit: cover; background: var(--chalk); }
+.score { font-family: "Bodoni Moda", Georgia, serif; font-size: 56px; margin: 0; }
+.checklist { list-style: none; padding: 0; margin: 16px 0 28px; }
+.checklist li { border-top: 1px solid var(--rule); padding: 10px 0; display: flex; justify-content: space-between; gap: 12px; }
+.editor-grid { display: grid; gap: 28px; }
+@media (min-width: 960px) { .editor-grid { grid-template-columns: 1fr 0.9fr; } }
+.preview-frame { border: 1px solid var(--rule); padding: 16px; }
+.footer { border-top: 1px solid var(--rule); padding: 28px 0 48px; color: var(--ash); }
+.portrait { width: 100%; aspect-ratio: 3/4; object-fit: cover; }
+.metric-v { font-family: "Bodoni Moda", Georgia, serif; font-size: 36px; margin: 0; }
+.brands { display: flex; flex-wrap: wrap; gap: 10px 18px; }
+.svc { border-top: 1px solid var(--rule); padding: 14px 0; }
+.svc-top { display: flex; justify-content: space-between; gap: 12px; }
+.lightbox {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.92); z-index: 40;
+  display: flex; align-items: center; justify-content: center; padding: 20px;
+}
+.lightbox img, .lightbox video { max-height: 90vh; max-width: 100%; }
+.hidden { display: none; }
+.shimmer { height: 12px; background: linear-gradient(90deg, #f2f2f2, #e6e6e6, #f2f2f2); margin: 8px 0; }
+.draft-avatar { width: 72px; height: 72px; object-fit: cover; }
+.pro {
+  border: 1px solid var(--rule);
+  padding: 18px;
+  margin-top: 28px;
+}
