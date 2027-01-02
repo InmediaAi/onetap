@@ -1,7 +1,9 @@
 "use client";
 
+import { Copy, ExternalLink, Pencil, Share } from "lucide-react";
 import { useEffect, useState } from "react";
 import AuthSheet from "@/components/AuthSheet";
+import Toast from "@/components/Toast";
 import ShareSheet from "@/components/profile/ShareSheet";
 import { labelBudget, labelCampaign } from "@/lib/format";
 import type { CreatorProfile, Enquiry } from "@/lib/types";
@@ -12,11 +14,11 @@ export default function DashboardClient() {
   const [views, setViews] = useState(0);
   const [url, setUrl] = useState("");
   const [enquiries, setEnquiries] = useState<Enquiry[]>([]);
-  const [copied, setCopied] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [needsAuth, setNeedsAuth] = useState(false);
   const [authMode, setAuthMode] = useState<"signup" | "login">("login");
   const [loading, setLoading] = useState(true);
+  const [toast, setToast] = useState("");
 
   useEffect(() => {
     void fetch("/api/me/dashboard").then(async (res) => {
@@ -47,10 +49,15 @@ export default function DashboardClient() {
     setEnquiries((items) => items.map((item) => (item.id === id ? { ...item, status } : item)));
   }
 
+  function note(message: string) {
+    setToast(message);
+    window.setTimeout(() => setToast(""), 1600);
+  }
+
   if (needsAuth) {
     return (
       <>
-        <main className="wrap" style={{ padding: 48 }}>
+        <main className="wrap dash">
           <p className="micro">Dashboard</p>
           <h1>Log in to see your page</h1>
         </main>
@@ -61,48 +68,75 @@ export default function DashboardClient() {
 
   if (loading || !profile) {
     return (
-      <main className="wrap dash" style={{ padding: 48 }}>
+      <main className="wrap dash">
+        <div className="skeleton-card" />
         <div className="shimmer" />
-        <div className="shimmer" style={{ width: "70%" }} />
-        <div className="shimmer" style={{ width: "46%" }} />
+        <div className="shimmer" style={{ width: "62%" }} />
       </main>
     );
   }
 
   const shareUrl = `${url}${url.includes("?") ? "&" : "?"}src=share`;
 
+  async function share() {
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: profile?.displayName || "Creator profile", url: shareUrl });
+        return;
+      } catch {
+        /* fall through */
+      }
+    }
+    setShareOpen(true);
+  }
+
   return (
     <main className="wrap dash">
-      <p className="micro">My profile</p>
-      <h1>{profile.displayName || "Your page"}</h1>
-      <p className="dash-url">{url || "Publish to get a public link."}</p>
-      <p>
-        Profile views: <strong>{views}</strong>
-      </p>
-      <p className="source">Views count public opens of your published page.</p>
-      <div className="actions dash-actions">
-        <a className="btn" href={`/${profile.slug}?edit=1`}>Edit profile</a>
-        <button className="btn-ghost" type="button" onClick={() => setShareOpen(true)}>Share</button>
-        <a className="btn-ghost" href={`/${profile.slug}`}>Preview</a>
-        <button
-          className="btn-ghost"
-          type="button"
-          onClick={async () => {
-            await navigator.clipboard.writeText(shareUrl);
-            setCopied(true);
-          }}
-        >
-          {copied ? "Copied" : "Copy link"}
-        </button>
-      </div>
+      <Toast message={toast} />
+      <section className="dash-card">
+        <div className="dash-preview">
+          {profile.photoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={profile.photoUrl} alt="" />
+          ) : (
+            <div className="dash-avatar">{(profile.displayName || "C").slice(0, 1)}</div>
+          )}
+          <div>
+            <p className="micro">My page</p>
+            <h1>{profile.displayName || "Your page"}</h1>
+            <p className="dash-url">{url || "Publish to get a public link."}</p>
+            <p className="source">{views} views · {enquiries.length} enquiries</p>
+          </div>
+        </div>
+        <a className="btn dash-edit" href={`/${profile.slug}?edit=1`}><Pencil size={16} /> Edit profile</a>
+        <div className="dash-row">
+          <button className="btn-ghost" type="button" onClick={() => void share()}><Share size={16} /> Share</button>
+          <a className="btn-ghost" href={`/${profile.slug}`}><ExternalLink size={16} /> Preview</a>
+          <button
+            className="btn-ghost"
+            type="button"
+            onClick={async () => {
+              await navigator.clipboard.writeText(shareUrl);
+              note("Link copied");
+            }}
+          >
+            <Copy size={16} /> Copy link
+          </button>
+        </div>
+      </section>
       {shareOpen ? <ShareSheet url={shareUrl} title={profile.displayName} onClose={() => setShareOpen(false)} /> : null}
 
-      <section className="section">
+      <section className="dash-card">
         <p className="micro">Enquiries</p>
         <h2>Inbox</h2>
-        {enquiries.length === 0 ? <p className="source">No briefs yet. When a brand sends one, it lands here.</p> : null}
+        {enquiries.length === 0 ? (
+          <div className="empty-state">
+            <p>No briefs yet.</p>
+            <p className="source">When a brand sends one from your page, it lands here.</p>
+          </div>
+        ) : null}
         {enquiries.map((item) => (
-          <article key={item.id} style={{ borderTop: "1px solid #e6e6e6", padding: "12px 0" }}>
+          <article className="enquiry-card" key={item.id}>
             <strong>{item.brandName}</strong>
             <p>{item.message}</p>
             <p className="source">

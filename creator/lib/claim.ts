@@ -47,5 +47,12 @@ export async function claimDraft(userId: string, email: string, text: string) {
     suggestions: lookup && !("error" in lookup) ? lookup.suggestions : [],
     showcaseDone: false,
   });
-  return saveOwnerProfile(userId, profile);
+  try {
+    return await saveOwnerProfile(userId, profile);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "";
+    if (!/already taken/i.test(message)) throw err;
+    const retry = { ...profile, slug: `creator-${userId.replace(/-/g, "").slice(0, 8)}` };
+    return saveOwnerProfile(userId, retry);
+  }
 }

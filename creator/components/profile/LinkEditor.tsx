@@ -1,7 +1,9 @@
 "use client";
 
+import { ChevronDown, ChevronUp, Trash2 } from "lucide-react";
 import { detectLinkPlatform, LINK_LABELS, normalizeHttpsUrl } from "@/lib/links";
 import { MAX_PROFILE_LINKS, type LinkPlatform, type SocialLink } from "@/lib/types";
+import LinkIcon from "./LinkIcons";
 
 const PLATFORMS = Object.keys(LINK_LABELS) as LinkPlatform[];
 
@@ -25,50 +27,41 @@ export default function LinkEditor({
   }
 
   return (
-    <div className="cp-link-editor">
+    <div className="link-editor">
       <p className="cp-kicker">Links · {links.length} / {MAX_PROFILE_LINKS}</p>
+      {links.length === 0 ? <p className="empty-copy">Add the Instagram, shop, or site a brand should open.</p> : null}
       {links.map((link, index) => (
-        <div className="cp-link-edit-row" key={`${link.url}-${index}`}>
-          <input
-            value={link.url}
-            placeholder="https://"
-            onChange={(e) => {
-              const url = e.target.value;
-              const normalized = normalizeHttpsUrl(url);
-              update(index, {
-                url,
-                platform: normalized ? detectLinkPlatform(normalized) : link.platform,
-              });
-            }}
-          />
-          <select
-            value={link.platform}
-            onChange={(e) => update(index, { platform: e.target.value as LinkPlatform })}
-          >
-            {PLATFORMS.map((platform) => (
-              <option key={platform} value={platform}>
-                {LINK_LABELS[platform]}
-              </option>
-            ))}
-          </select>
-          <input
-            value={link.label || ""}
-            placeholder="Custom label"
-            onChange={(e) => update(index, { label: e.target.value })}
-          />
-          <div className="cp-link-edit-actions">
-            <button type="button" onClick={() => move(index, -1)}>Up</button>
-            <button type="button" onClick={() => move(index, 1)}>Down</button>
-            <button type="button" onClick={() => onChange(links.filter((_, i) => i !== index))}>Remove</button>
+        <div className="link-card" key={`${link.url}-${index}`}>
+          <div className="link-card-icon"><LinkIcon platform={link.platform} /></div>
+          <div className="link-card-fields">
+            <input
+              className="field"
+              value={link.url}
+              placeholder="https://"
+              onChange={(e) => {
+                const url = e.target.value;
+                const normalized = normalizeHttpsUrl(url);
+                update(index, { url, platform: normalized ? detectLinkPlatform(normalized) : link.platform });
+              }}
+            />
+            <div className="link-card-meta">
+              <select className="field" value={link.platform} onChange={(e) => update(index, { platform: e.target.value as LinkPlatform })}>
+                {PLATFORMS.map((platform) => (
+                  <option key={platform} value={platform}>{LINK_LABELS[platform]}</option>
+                ))}
+              </select>
+              <input className="field" value={link.label || ""} placeholder="Label" onChange={(e) => update(index, { label: e.target.value })} />
+            </div>
+          </div>
+          <div className="icon-stack">
+            <button className="icon-btn" type="button" aria-label="Move up" onClick={() => move(index, -1)}><ChevronUp size={16} /></button>
+            <button className="icon-btn" type="button" aria-label="Move down" onClick={() => move(index, 1)}><ChevronDown size={16} /></button>
+            <button className="icon-btn" type="button" aria-label="Remove link" onClick={() => onChange(links.filter((_, i) => i !== index))}><Trash2 size={16} /></button>
           </div>
         </div>
       ))}
       {links.length < MAX_PROFILE_LINKS ? (
-        <button
-          className="cp-ghost"
-          type="button"
-          onClick={() => onChange([...links, { platform: "custom", url: "https://", label: "" }])}
-        >
+        <button className="cp-ghost" type="button" onClick={() => onChange([...links, { platform: "custom", url: "https://", label: "" }])}>
           Add link
         </button>
       ) : (

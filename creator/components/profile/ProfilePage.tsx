@@ -16,10 +16,13 @@ import {
   workKindLabel,
 } from "@/lib/format";
 import type { CreatorProfile, PortfolioItem, SectionKey, ServiceItem } from "@/lib/types";
+import Toast from "@/components/Toast";
+import EditChip from "./EditChip";
 import HorizontalRail from "./HorizontalRail";
-import LinkEditor from "./LinkEditor";
 import LinkRow from "./LinkRow";
+import SectionEditor, { type EditorKey } from "./SectionEditor";
 import ShareSheet from "./ShareSheet";
+import Sheet from "./Sheet";
 
 const NAV: { key: string; href: string; label: string }[] = [
   { key: "videos", href: "#reels", label: "Reels" },
@@ -52,6 +55,8 @@ export default function ProfilePage({
   const [filter, setFilter] = useState("all");
   const [active, setActive] = useState("reels");
   const [prefill, setPrefill] = useState("");
+  const [sheet, setSheet] = useState<EditorKey | null>(null);
+  const [toast, setToast] = useState("");
   const saveTimer = useRef<number | null>(null);
   const sections = useMemo(() => publicSections(profile), [profile]);
   const stats = heroStats(profile);
@@ -135,8 +140,9 @@ export default function ProfilePage({
     const data = await res.json();
     if (!res.ok) setError(data.error || "Could not save.");
     else {
-      setSaved("Draft saved");
-      setTimeout(() => setSaved(""), 1400);
+      setSaved("Saved");
+      setToast("Draft saved");
+      setTimeout(() => { setSaved(""); setToast(""); }, 1600);
     }
   }
 
@@ -149,6 +155,7 @@ export default function ProfilePage({
       setProfile(data.profile);
       setLiveShare(true);
       setShareOpen(true);
+      setToast("Published");
     }
   }
 
@@ -208,39 +215,21 @@ export default function ProfilePage({
 
       {isOwner ? (
         <div className="cp-ownerbar">
-          <span>{editing ? saved || "Editing · drafts autosave" : "This is your page"}</span>
+          <span>{editing ? "Editing" : "Your page"}</span>
+          <span className="save-pill">{saved || (editing ? "Unsaved changes save automatically" : "Preview")}</span>
           <button className="cp-ghost" type="button" onClick={() => setEditing((value) => !value)}>{editing ? "Preview" : "Edit profile"}</button>
-          <a className="cp-ghost" href="/dashboard">Dashboard</a>
-          <button className="cp-ghost" type="button" onClick={() => setShareOpen(true)}>Share</button>
-          <button className="cp-ghost" type="button" onClick={() => void publish()}>{profile.status === "published" ? "Publish changes" : "Publish"}</button>
-          {editing
-            ? profile.sectionOrder.map((key, index) => (
-                <button
-                  key={key}
-                  className="cp-ghost"
-                  type="button"
-                  onClick={() => {
-                    const order = [...profile.sectionOrder];
-                    const swap = index === 0 ? 1 : index - 1;
-                    [order[index], order[swap]] = [order[swap], order[index]];
-                    patch({ sectionOrder: order });
-                  }}
-                >
-                  {profile.sectionVisibility[key] === false ? "Show" : "Hide"} {key}
-                </button>
-              ))
-            : null}
         </div>
       ) : null}
 
       {isOwner ? (
         <nav className="cp-dock" aria-label="Owner actions">
           <button type="button" onClick={() => setEditing((value) => !value)}>{editing ? "Preview" : "Edit"}</button>
-          <a href="/dashboard">Home</a>
           <button type="button" onClick={() => setShareOpen(true)}>Share</button>
           <button type="button" onClick={() => void publish()}>Publish</button>
+          <span className="dock-save">{saved || "Editing"}</span>
         </nav>
       ) : null}
+      <Toast message={toast} />
 
       {liveShare ? <div className="cp-banner">Your page is live — Share</div> : null}
       {error ? <div className="cp-banner">{error}</div> : null}
@@ -269,30 +258,17 @@ export default function ProfilePage({
               <a className="cp-ghost" href="#reels">{profile.ctaSecondary || "Watch reels"}</a>
             </div>
             <LinkRow links={profile.socials} />
-            {editing ? (
-              <div className="cp-edit-panel">
-                <input value={profile.displayName} onChange={(e) => patch({ displayName: e.target.value })} placeholder="Name" />
-                <input value={profile.handle || ""} onChange={(e) => patch({ handle: e.target.value })} placeholder="@handle" />
-                <input value={profile.headline || ""} onChange={(e) => patch({ headline: e.target.value })} placeholder="Niche" />
-                <input value={profile.location || ""} onChange={(e) => patch({ location: e.target.value })} placeholder="City" />
-                <input value={(profile.languages || []).join(", ")} onChange={(e) => patch({ languages: e.target.value.split(",").map((item) => item.trim()).filter(Boolean) })} placeholder="Languages" />
-                <textarea rows={3} value={profile.intro || ""} onChange={(e) => patch({ intro: e.target.value, bio: e.target.value })} placeholder="Short bio" />
-                <input value={profile.ctaPrimary || ""} onChange={(e) => patch({ ctaPrimary: e.target.value })} placeholder="Primary button" />
-                <input value={profile.ctaSecondary || ""} onChange={(e) => patch({ ctaSecondary: e.target.value })} placeholder="Secondary button" />
-                <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => e.target.files?.[0] && void upload(e.target.files[0], "avatar")} />
-                <LinkEditor links={profile.socials} onChange={(socials) => patch({ socials })} />
-              </div>
-            ) : null}
+            {editing ? <EditChip label="Edit profile" onClick={() => setSheet("hero")} /> : null}
           </div>
           {profile.photoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img className="cp-portrait" src={profile.photoUrl} alt={profile.displayName} />
           ) : editing ? (
-            <div className="cp-portrait cp-portrait-empty">Add a profile photo in the fields on the left.</div>
+            <button className="cp-portrait cp-portrait-empty" type="button" onClick={() => setSheet("hero")}>Add a profile photo</button>
           ) : null}
         </section>
 
-        {stats.length ? (
+        {stats.length || editing ? (
           <section className="cp-stats cp-reveal">
             {stats.map((metric) => (
               <div key={`${metric.platform}-${metric.key}`}>
@@ -301,40 +277,7 @@ export default function ProfilePage({
                 <p className="cp-source">{compactSource(metric)}</p>
               </div>
             ))}
-            {editing ? (
-              <div className="cp-edit-panel" style={{ gridColumn: "1 / -1" }}>
-                {profile.metrics.map((metric, index) => (
-                  <div key={`${metric.key}-${index}`}>
-                    <input
-                      value={metric.value}
-                      disabled={metric.source === "verified_connected_account" || metric.source === "public_info"}
-                      onChange={(e) =>
-                        patch({
-                          metrics: profile.metrics.map((item, i) =>
-                            i === index ? { ...item, value: e.target.value, source: item.source === "self_reported" ? "self_reported" : item.source } : item,
-                          ),
-                        })
-                      }
-                    />
-                    <p className="cp-source">{compactSource(metric)}</p>
-                  </div>
-                ))}
-                <button
-                  className="cp-ghost"
-                  type="button"
-                  onClick={() =>
-                    patch({
-                      metrics: [
-                        ...profile.metrics,
-                        { platform: "instagram", key: `custom_${Date.now()}`, label: "Followers", value: "", source: "self_reported", asOf: new Date().toISOString().slice(0, 10) },
-                      ],
-                    })
-                  }
-                >
-                  Add stat
-                </button>
-              </div>
-            ) : null}
+            {editing ? <EditChip label="Edit stats" onClick={() => setSheet("stats")} /> : null}
           </section>
         ) : null}
 
@@ -348,11 +291,7 @@ export default function ProfilePage({
                 </div>
               ))}
             </HorizontalRail>
-            {editing ? (
-              <div className="cp-edit-panel">
-                <input value={profile.brands.join(", ")} onChange={(e) => patch({ brands: e.target.value.split(",").map((item) => item.trim()).filter(Boolean) })} />
-              </div>
-            ) : null}
+            {editing ? <EditChip label="Edit collaborations" onClick={() => setSheet("brands")} /> : null}
           </section>
         ) : null}
 
@@ -386,13 +325,7 @@ export default function ProfilePage({
                 </figure>
               ))}
             </HorizontalRail>
-            {editing ? (
-              <MediaEditor
-                items={profile.videos}
-                onChange={(videos) => patch({ videos })}
-                onUpload={(file) => void upload(file, "portfolio")}
-              />
-            ) : null}
+            {editing ? <EditChip label="Edit reels" onClick={() => setSheet("videos")} /> : null}
           </section>
         ) : null}
 
@@ -419,13 +352,14 @@ export default function ProfilePage({
                 </figure>
               ))}
             </HorizontalRail>
-            {editing ? <MediaEditor items={profile.photos} onChange={(photos) => patch({ photos })} onUpload={(file) => void upload(file, "portfolio")} /> : null}
+            {editing ? <EditChip label="Edit lookbook" onClick={() => setSheet("photos")} /> : null}
           </section>
         ) : null}
 
         {show("gallery") ? (
           <section className="cp-section cp-reveal">
             <p className="cp-kicker">Gifted & sample gallery</p>
+            {editing ? <EditChip label="Edit gallery" onClick={() => setSheet("photos")} /> : null}
             <HorizontalRail>
               {gallery.map((item) => (
                 <figure className="cp-card" key={item.id}>
@@ -463,18 +397,7 @@ export default function ProfilePage({
                 ))}
               </div>
             </div>
-            {editing ? (
-              <div className="cp-edit-panel">
-                {(["intro", "categories", "lengths", "scripting", "formats", "delivery", "rawFootage"] as const).map((key) => (
-                  <input
-                    key={key}
-                    value={profile.capabilities?.[key] || ""}
-                    placeholder={key}
-                    onChange={(e) => patch({ capabilities: { ...profile.capabilities, [key]: e.target.value } })}
-                  />
-                ))}
-              </div>
-            ) : null}
+            {editing ? <EditChip label="Edit capabilities" onClick={() => setSheet("capabilities")} /> : null}
           </section>
         ) : null}
 
@@ -522,21 +445,7 @@ export default function ProfilePage({
                 ))}
               </div>
             </div>
-            {editing ? (
-              <div className="cp-edit-panel">
-                <textarea
-                  rows={4}
-                  value={JSON.stringify(profile.audience || { source: "self_reported", asOf: new Date().toISOString().slice(0, 10) }, null, 2)}
-                  onChange={(e) => {
-                    try {
-                      patch({ audience: JSON.parse(e.target.value) });
-                    } catch {
-                      /* keep typing */
-                    }
-                  }}
-                />
-              </div>
-            ) : null}
+            {editing ? <EditChip label="Edit audience" onClick={() => setSheet("audience")} /> : null}
           </section>
         ) : null}
 
@@ -556,17 +465,7 @@ export default function ProfilePage({
                 </article>
               ))}
             </HorizontalRail>
-            {editing ? (
-              <div className="cp-edit-panel">
-                <button
-                  className="cp-ghost"
-                  type="button"
-                  onClick={() => patch({ caseStudies: [...(profile.caseStudies || []), { id: crypto.randomUUID(), brandName: "Brand", tags: [] }] })}
-                >
-                  Add case study
-                </button>
-              </div>
-            ) : null}
+            {editing ? <EditChip label="Edit case studies" onClick={() => setSheet("stories")} /> : null}
           </section>
         ) : null}
 
@@ -581,17 +480,7 @@ export default function ProfilePage({
                 </blockquote>
               ))}
             </HorizontalRail>
-            {editing ? (
-              <div className="cp-edit-panel">
-                <button
-                  className="cp-ghost"
-                  type="button"
-                  onClick={() => patch({ testimonials: [...profile.testimonials, { id: crypto.randomUUID(), quote: "New note" }] })}
-                >
-                  Add testimonial
-                </button>
-              </div>
-            ) : null}
+            {editing ? <EditChip label="Edit testimonials" onClick={() => setSheet("stories")} /> : null}
           </section>
         ) : null}
 
@@ -634,22 +523,7 @@ export default function ProfilePage({
                 </div>
               );
             })}
-            {editing ? (
-              <div className="cp-edit-panel">
-                {profile.services.map((item, index) => (
-                  <div key={item.id} style={{ marginBottom: 12 }}>
-                    <input value={item.name} onChange={(e) => patch({ services: profile.services.map((row, i) => i === index ? { ...row, name: e.target.value } : row) })} />
-                    <select value={item.rateVisibility} onChange={(e) => patch({ services: profile.services.map((row, i) => i === index ? { ...row, rateVisibility: e.target.value as ServiceItem["rateVisibility"] } : row) })}>
-                      <option value="show_price">Show price</option>
-                      <option value="on_request">Rates on request</option>
-                      <option value="hidden">Hidden</option>
-                    </select>
-                    <input type="number" value={item.startingPrice ?? ""} onChange={(e) => patch({ services: profile.services.map((row, i) => i === index ? { ...row, startingPrice: e.target.value ? Number(e.target.value) : null } : row) })} />
-                  </div>
-                ))}
-                <button className="cp-ghost" type="button" onClick={() => patch({ services: [...profile.services, { id: crypto.randomUUID(), name: "New deliverable", rateVisibility: "on_request", group: "ugc" }] })}>Add row</button>
-              </div>
-            ) : null}
+            {editing ? <EditChip label="Edit rates" onClick={() => setSheet("services")} /> : null}
           </section>
         ) : null}
 
@@ -666,11 +540,7 @@ export default function ProfilePage({
                 <p>{profile.about || profile.bio}</p>
               </div>
             </div>
-            {editing ? (
-              <div className="cp-edit-panel">
-                <textarea rows={5} value={profile.about || ""} onChange={(e) => patch({ about: e.target.value })} />
-              </div>
-            ) : null}
+            {editing ? <EditChip label="Edit about" onClick={() => setSheet("about")} /> : null}
           </section>
         ) : null}
 
@@ -691,13 +561,7 @@ export default function ProfilePage({
           <div>
             <p className="cp-kicker">More from {name}</p>
             <LinkRow links={profile.socials} tone="dark" />
-            {editing ? (
-              <div className="cp-edit-panel">
-                <input value={profile.footer?.privacyHref || ""} onChange={(e) => patch({ footer: { ...profile.footer, privacyHref: e.target.value } })} placeholder="Privacy URL" />
-                <input value={profile.footer?.termsHref || ""} onChange={(e) => patch({ footer: { ...profile.footer, termsHref: e.target.value } })} placeholder="Terms URL" />
-                <input value={profile.footer?.reportHref || ""} onChange={(e) => patch({ footer: { ...profile.footer, reportHref: e.target.value } })} placeholder="Report URL" />
-              </div>
-            ) : null}
+            {editing ? <EditChip label="Edit footer" onClick={() => setSheet("footer")} /> : null}
             <p className="cp-source" style={{ marginTop: 24 }}>
               Made with OneTap Atelier · Last updated {formatDate(profile.updatedAt) || "—"} ·{" "}
               <a href={profile.footer?.privacyHref || "/privacy"}>Privacy</a> ·{" "}
@@ -723,6 +587,10 @@ export default function ProfilePage({
           )}
         </div>
       ) : null}
+
+      <Sheet title="Edit section" open={Boolean(sheet)} onClose={() => setSheet(null)}>
+        {sheet ? <SectionEditor section={sheet} profile={profile} patch={patch} upload={(file, kind) => void upload(file, kind)} /> : null}
+      </Sheet>
     </div>
   );
 }
