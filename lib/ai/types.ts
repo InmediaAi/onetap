@@ -83,3 +83,20 @@ export interface VideoProvider {
   generate360(input: VideoInput): Promise<VideoResult>;
   generateVideo(input: VideoInput): Promise<VideoResult>;
 }
+
+export interface TextInput {
+  system: string;
+  prompt: string;
+}
+
+export interface TextResult {
+  text: string;
+  provider: string;
+  model: string;
+}
+
+/** Structured text drafting (profile writer, etc.). */
+export interface TextProvider {
+  readonly name: string;
+  complete(input: TextInput): Promise<TextResult>;
+}
