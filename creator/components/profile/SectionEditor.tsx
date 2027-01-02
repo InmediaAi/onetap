@@ -1,6 +1,5 @@
 "use client";
 
-import { ChevronDown, ChevronUp, Trash2 } from "lucide-react";
 import { useState } from "react";
 import type { CreatorProfile, PortfolioItem, ServiceItem } from "@/lib/types";
 import LinkEditor from "./LinkEditor";
@@ -136,11 +135,11 @@ export default function SectionEditor({
                 </select>
                 <input className="field" type="number" value={item.startingPrice ?? ""} onChange={(e) => patch({ services: profile.services.map((row, i) => i === index ? { ...row, startingPrice: e.target.value ? Number(e.target.value) : null } : row) })} />
               </div>
-              <button className="icon-btn" type="button" aria-label="Remove rate" onClick={() => {
+              <button className="quiet" type="button" onClick={() => {
                 const previous = profile.services;
                 patch({ services: previous.filter((_, i) => i !== index) });
                 setUndo({ label: item.name, restore: () => patch({ services: previous }) });
-              }}><Trash2 size={16} /></button>
+              }}>Remove</button>
             </div>
           ))}
           <button className="cp-ghost" type="button" onClick={() => patch({ services: [...profile.services, { id: crypto.randomUUID(), name: "New deliverable", rateVisibility: "on_request", group: "ugc" }] })}>Add row</button>
@@ -201,13 +200,13 @@ function MediaList({
             </select>
           </div>
           <div className="icon-stack">
-            <button className="icon-btn" type="button" aria-label="Move up" onClick={() => move(index, -1)}><ChevronUp size={16} /></button>
-            <button className="icon-btn" type="button" aria-label="Move down" onClick={() => move(index, 1)}><ChevronDown size={16} /></button>
-            <button className="icon-btn" type="button" aria-label="Remove" onClick={() => {
+            <button className="quiet" type="button" onClick={() => move(index, -1)}>Up</button>
+            <button className="quiet" type="button" onClick={() => move(index, 1)}>Down</button>
+            <button className="quiet" type="button" onClick={() => {
               const previous = items;
               onChange(previous.filter((_, i) => i !== index));
               onRemove(item.title || "Item", () => onChange(previous));
-            }}><Trash2 size={16} /></button>
+            }}>Remove</button>
           </div>
         </div>
       ))}

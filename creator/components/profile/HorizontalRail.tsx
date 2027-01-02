@@ -13,15 +13,13 @@ export default function HorizontalRail({ children }: { children: ReactNode }) {
 
   return (
     <div className="cp-rail-wrap">
-      <button className="cp-rail-btn prev" type="button" aria-label="Previous" onClick={() => scroll(-1)}>
-        ‹
-      </button>
+      <div className="cp-rail-nav">
+        <button className="cp-rail-btn" type="button" onClick={() => scroll(-1)}>Prev</button>
+        <button className="cp-rail-btn" type="button" onClick={() => scroll(1)}>Next</button>
+      </div>
       <div className="cp-rail" ref={ref}>
         {children}
       </div>
-      <button className="cp-rail-btn next" type="button" aria-label="Next" onClick={() => scroll(1)}>
-        ›
-      </button>
     </div>
   );
 }

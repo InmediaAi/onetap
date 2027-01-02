@@ -1,6 +1,5 @@
 "use client";
 
-import { Copy, ExternalLink, Pencil, Share } from "lucide-react";
 import { useEffect, useState } from "react";
 import AuthSheet from "@/components/AuthSheet";
 import Toast from "@/components/Toast";
@@ -58,7 +57,6 @@ export default function DashboardClient() {
     return (
       <>
         <main className="wrap dash">
-          <p className="micro">Dashboard</p>
           <h1>Log in to see your page</h1>
         </main>
         <AuthSheet open mode={authMode} nextPath="/dashboard" onClose={() => { window.location.href = "/"; }} onMode={setAuthMode} />
@@ -69,9 +67,7 @@ export default function DashboardClient() {
   if (loading || !profile) {
     return (
       <main className="wrap dash">
-        <div className="skeleton-card" />
-        <div className="shimmer" />
-        <div className="shimmer" style={{ width: "62%" }} />
+        <p className="source">Opening your page</p>
       </main>
     );
   }
@@ -99,19 +95,18 @@ export default function DashboardClient() {
             // eslint-disable-next-line @next/next/no-img-element
             <img src={profile.photoUrl} alt="" />
           ) : (
-            <div className="dash-avatar">{(profile.displayName || "C").slice(0, 1)}</div>
+            <div className="dash-avatar" aria-hidden="true">{(profile.displayName || "Y").trim().charAt(0)}</div>
           )}
           <div>
-            <p className="micro">My page</p>
-            <h1>{profile.displayName || "Your page"}</h1>
+            <h1 style={{ fontSize: 32, marginBottom: 6 }}>{profile.displayName || "Your page"}</h1>
             <p className="dash-url">{url || "Publish to get a public link."}</p>
             <p className="source">{views} views · {enquiries.length} enquiries</p>
           </div>
         </div>
-        <a className="btn dash-edit" href={`/${profile.slug}?edit=1`}><Pencil size={16} /> Edit profile</a>
+        <a className="btn dash-edit" href={`/${profile.slug}?edit=1`}>Edit profile</a>
         <div className="dash-row">
-          <button className="btn-ghost" type="button" onClick={() => void share()}><Share size={16} /> Share</button>
-          <a className="btn-ghost" href={`/${profile.slug}`}><ExternalLink size={16} /> Preview</a>
+          <button className="btn-ghost" type="button" onClick={() => void share()}>Share</button>
+          <a className="btn-ghost" href={`/${profile.slug}`}>Preview</a>
           <button
             className="btn-ghost"
             type="button"
@@ -120,14 +115,13 @@ export default function DashboardClient() {
               note("Link copied");
             }}
           >
-            <Copy size={16} /> Copy link
+            Copy link
           </button>
         </div>
       </section>
       {shareOpen ? <ShareSheet url={shareUrl} title={profile.displayName} onClose={() => setShareOpen(false)} /> : null}
 
       <section className="dash-card">
-        <p className="micro">Enquiries</p>
         <h2>Inbox</h2>
         {enquiries.length === 0 ? (
           <div className="empty-state">

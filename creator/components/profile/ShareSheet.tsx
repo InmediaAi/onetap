@@ -30,13 +30,14 @@ export default function ShareSheet({
 
   return (
     <div className="cp-share-pop" role="dialog" aria-label="Share this page">
-      <p className="cp-kicker">Share</p>
+      <div className="sheet-handle" aria-hidden="true" />
+      <h2 className="cp-display" style={{ fontSize: 32, margin: "0 0 12px" }}>Share</h2>
       <p style={{ wordBreak: "break-all" }}>{url}</p>
       <div className="cp-actions">
         <button className="cp-solid" type="button" onClick={() => void nativeShare()}>
           {copied ? "Copied" : "Share or copy"}
         </button>
-        <button className="cp-ghost" type="button" onClick={onClose}>Close</button>
+        <button className="cp-text-link" type="button" onClick={onClose}>Close</button>
       </div>
       <p className="cp-muted" style={{ marginTop: 12 }}>
         <a href={`https://wa.me/?text=${text}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>
@@ -48,7 +49,8 @@ export default function ShareSheet({
         <a href={`https://www.linkedin.com/sharing/share-offsite/?url=${encoded}`} target="_blank" rel="noopener noreferrer">LinkedIn</a>
       </p>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={`/api/share-qr?url=${encoded}`} alt="QR code for this profile" width={140} height={140} />
+      <img className="cp-share-qr" src={`/api/share-qr?url=${encoded}`} alt="QR code for this profile" width={96} height={96} />
+      <p className="cp-source">Scan to open this page</p>
     </div>
   );
 }

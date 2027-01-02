@@ -9,7 +9,6 @@ export default function SiteHeader({
 }) {
   return (
     <>
-      <div className="banner">OneTap Atelier. No social passwords. Public fields show their source and date.</div>
       <header className="header">
         <div className="header-inner">
           <Link className="wordmark" href="/">

@@ -1,8 +1,6 @@
-export const LANDING_VIDEO =
-  "https://res.cloudinary.com/y4volywi/video/upload/f_auto,q_auto/v1798881808/onetap-creator/landing/what-you-get.mp4";
+export const LANDING_VIDEO = "/demo/landing/what-you-get.mp4";
 
-export const LANDING_POSTER =
-  "https://res.cloudinary.com/y4volywi/video/upload/so_0,q_auto,f_jpg/v1798881808/onetap-creator/landing/what-you-get.jpg";
+export const LANDING_POSTER = "/demo/landing/what-you-get.jpg";
 
 export const MIN_LIVE_CREATORS = 4;
 

@@ -1,6 +1,5 @@
 "use client";
 
-import { X } from "lucide-react";
 import { useEffect, type ReactNode } from "react";
 
 export default function Sheet({
@@ -34,8 +33,8 @@ export default function Sheet({
         <div className="sheet-handle" aria-hidden="true" />
         <div className="sheet-bar">
           <h2>{title}</h2>
-          <button className="icon-btn" type="button" onClick={onClose} aria-label="Close">
-            <X size={18} />
+          <button className="quiet" type="button" onClick={onClose}>
+            Close
           </button>
         </div>
         <div className="sheet-body">{children}</div>

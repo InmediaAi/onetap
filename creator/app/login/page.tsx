@@ -20,7 +20,6 @@ export default function LoginPage() {
     <>
       <SiteHeader />
       <main className="wrap" style={{ padding: "48px 20px 80px", maxWidth: 520 }}>
-        <p className="micro">Account</p>
         <h1>Log in</h1>
         <p className="source">Stay on this creator site. Sign-in opens here.</p>
       </main>

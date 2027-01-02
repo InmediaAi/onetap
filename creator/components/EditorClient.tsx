@@ -112,9 +112,8 @@ export default function EditorClient() {
 
   return (
     <main className="wrap" style={{ padding: "28px 20px 80px" }}>
-      <p className="micro">Editor</p>
       <h1>Finish your profile</h1>
-      <p className="micro">Brand Readiness</p>
+      <h2>Brand Readiness</h2>
       <p className="score">{readiness?.score ?? 0}<span style={{ fontSize: 22 }}> / 100</span></p>
       <p className="source">Brand Readiness is a guide, not a guarantee.</p>
       <ul className="checklist">

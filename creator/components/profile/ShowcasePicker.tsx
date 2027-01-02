@@ -1,7 +1,6 @@
 "use client";
 
-import { Check } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { isPhotoType, isReelType } from "@/lib/format";
 import type { CreatorProfile, Suggestion } from "@/lib/types";
 import LinkEditor from "./LinkEditor";
@@ -17,6 +16,10 @@ export default function ShowcasePicker({ initial }: { initial: CreatorProfile })
   const [busy, setBusy] = useState(false);
   const reels = useMemo(() => (profile.suggestions || []).filter((item) => isReelType(item.mediaType)), [profile.suggestions]);
   const photos = useMemo(() => (profile.suggestions || []).filter((item) => isPhotoType(item.mediaType)), [profile.suggestions]);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [step]);
 
   function toggle(list: string[], id: string, setList: (next: string[]) => void, max: number) {
     if (list.includes(id)) setList(list.filter((item) => item !== id));
@@ -49,14 +52,13 @@ export default function ShowcasePicker({ initial }: { initial: CreatorProfile })
   return (
     <main className="cp onboarding">
       <div className="cp-wrap onboarding-wrap">
-        <p className="cp-kicker">Step {step + 1} of {STEPS.length}</p>
         <div className="stepper" aria-hidden="true">
           {STEPS.map((label, index) => (
             <span key={label} className={index <= step ? "is-on" : ""} />
           ))}
         </div>
-        <p className="step-labels">{STEPS.join(" · ")}</p>
         <h1>{STEPS[step]}</h1>
+        <p className="step-labels">Step {step + 1} of {STEPS.length} · {STEPS.join(" · ")}</p>
 
         {step === 0 ? (
           <div className="editor-stack">
@@ -71,7 +73,7 @@ export default function ShowcasePicker({ initial }: { initial: CreatorProfile })
           <>
             <p className="cp-muted">Tap the work brands should see. Reels {reelIds.length} of 6. Photos {photoIds.length} of 9.</p>
             <MediaGrid items={reels} selected={reelIds} onToggle={(id) => toggle(reelIds, id, setReelIds, 6)} empty="No recent reels came back. You can skip and add work later." />
-            <p className="cp-kicker" style={{ marginTop: 24 }}>Photos</p>
+            <h2 style={{ marginTop: 28 }}>Photos</h2>
             <MediaGrid items={photos} selected={photoIds} onToggle={(id) => toggle(photoIds, id, setPhotoIds, 9)} empty="No recent photos came back. You can skip and upload later." />
           </>
         ) : null}
@@ -92,14 +94,14 @@ export default function ShowcasePicker({ initial }: { initial: CreatorProfile })
 
         <div className="field-error">{error}</div>
         <div className="onboarding-actions">
-          {step > 0 ? <button className="cp-ghost" type="button" onClick={() => setStep(step - 1)}>Back</button> : null}
+          {step > 0 ? <button className="quiet" type="button" onClick={() => setStep(step - 1)}>Back</button> : null}
           {step < STEPS.length - 1 ? (
             <button className="cp-solid" type="button" onClick={() => setStep(step + 1)}>Continue</button>
           ) : (
             <button className="cp-solid" type="button" disabled={busy} onClick={() => void submit(false)}>{busy ? "Saving" : "Save and edit page"}</button>
           )}
           {step === 1 ? (
-            <button className="cp-ghost" type="button" disabled={busy} onClick={() => void submit(true)}>Skip, pick my best</button>
+            <button className="quiet" type="button" disabled={busy} onClick={() => void submit(true)}>Skip, pick my best</button>
           ) : null}
         </div>
       </div>
@@ -129,7 +131,7 @@ function MediaGrid({
               // eslint-disable-next-line @next/next/no-img-element
               <img src={item.thumbnailUrl || item.mediaUrl} alt="" />
             ) : <span className="media-fallback" />}
-            {on ? <span className="media-check"><Check size={14} /></span> : null}
+            {on ? <span className="media-check">Selected</span> : null}
           </button>
         );
       })}

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import AuthSheet from "@/components/AuthSheet";
+import EditorialImage from "@/components/EditorialImage";
 import {
   HANDLE_CHIPS,
   LANDING_POSTER,
@@ -235,8 +236,11 @@ export default function LandingClient({
   return (
     <>
       <section className="hero-v2">
+        <figure className="hero-photo">
+          <EditorialImage src="/demo/gigi/post-06-DgARKKDjdvm.jpg" alt="" priority sizes="100vw" />
+          <figcaption>Illustrative example</figcaption>
+        </figure>
         <div className="wrap hero-v2-inner">
-          <p className="micro">Creator profile</p>
           <h1>One link brands can actually book from.</h1>
           <p className="hero-deck">
             Paste the profile already in your bio. We fill the public details. You add the work, the rates, and the brief.
@@ -256,24 +260,16 @@ export default function LandingClient({
 
       {loading ? (
         <section className="wrap section preview-anchor" ref={previewRef}>
-          <p className="micro">Preview</p>
-          <div className="shimmer" />
-          <div className="shimmer" style={{ width: "70%" }} />
-          <div className="shimmer" style={{ width: "46%" }} />
+          <p className="source">Looking up the public page</p>
         </section>
       ) : null}
 
       {lookup ? (
         <section className="wrap section preview-anchor" ref={previewRef}>
-          <p className="micro">Preview</p>
           <h2>We found @{lookup.handle}</h2>
-          <div className="chips">
-            {lookup.links.map((link) => (
-              <span className="chip" key={`${link.platform}-${link.handle}`}>
-                {link.platform} · @{link.handle}
-              </span>
-            ))}
-          </div>
+          <p className="source">
+            {lookup.links.map((link) => `${link.platform} · @${link.handle}`).join(" · ")}
+          </p>
           {lookup.links.flatMap((link) =>
             link.fields.map((item) => (
               <p key={`${link.handle}-${item.label}`}>
@@ -291,7 +287,6 @@ export default function LandingClient({
             ) : null,
           )}
           <div className="preview-frame" style={{ marginTop: 16 }}>
-            <p className="micro">Profile being assembled</p>
             {lookup.avatarUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img className="draft-avatar" src={lookup.avatarUrl} alt="" />
@@ -329,7 +324,7 @@ export default function LandingClient({
           </p>
 
           <div className="claim-panel">
-            <p className="micro">Claim this profile</p>
+            <h2>Claim this profile</h2>
             {sessionNext ? (
               <>
                 <p>You are already signed in. Continue to finish this page.</p>
@@ -358,17 +353,10 @@ export default function LandingClient({
 
       <section className="section">
         <div className="wrap">
-          <p className="micro">The page</p>
           <h2>What you get</h2>
           <p className="section-deck">A page a brand can read in one sitting, then send a real brief.</p>
           <div className="what-grid">
             <figure className="device">
-              <div className="device-bar" aria-hidden="true">
-                <span />
-                <span />
-                <span />
-                <em>creator.onetapatelier.com</em>
-              </div>
               <video
                 ref={videoRef}
                 className="device-video"
@@ -397,7 +385,6 @@ export default function LandingClient({
 
       <section className="section">
         <div className="wrap">
-          <p className="micro">The usual options</p>
           <h2>Why not just an email in your bio?</h2>
           <p className="section-deck">A booking needs more than a contact line.</p>
           <div className="compare-cards">
@@ -440,13 +427,11 @@ export default function LandingClient({
 
       <section className="section">
         <div className="wrap">
-          <p className="micro">How it works</p>
-          <h2>Four steps</h2>
+          <h2>How it works</h2>
           <p className="section-deck">From the link in your bio to a page a brand can book from.</p>
           <div className="steps steps-4">
             {STEPS.map((step) => (
               <div key={step.n}>
-                <p className="micro">{step.n}</p>
                 <h3 className="step-title">{step.title}</h3>
                 <p>{step.body}</p>
               </div>
@@ -458,7 +443,6 @@ export default function LandingClient({
       {creatorMode !== "hidden" && creators.length ? (
         <section className="section">
           <div className="wrap">
-            <p className="micro">{creatorMode === "examples" ? "Examples" : "Live"}</p>
             <h2>Creators on OneTap</h2>
             <p className="section-deck">
               {creatorMode === "examples"
@@ -479,11 +463,11 @@ export default function LandingClient({
                     </div>
                   )}
                   {creator.example ? <span className="example-tag">Example</span> : null}
-                  <p className="micro">
+                  <h3 className="creator-name">{creator.name}</h3>
+                  <p className="source">
                     {creator.niche}
                     {creator.city ? ` · ${creator.city}` : ""}
                   </p>
-                  <h3 className="creator-name">{creator.name}</h3>
                 </>
               );
               const href = creator.slug === "mira-solenne" || creator.slug === "storm" || creator.slug === "giovana-schmitz" || !creator.example
@@ -505,18 +489,17 @@ export default function LandingClient({
 
       <section className="section">
         <div className="wrap">
-          <p className="micro">Pricing</p>
           <h2>Free to publish</h2>
           <p className="section-deck">The public page is free. Pro is coming later. No payment is taken.</p>
           <div className="price-grid">
             <div className="price-card">
-              <p className="micro">Free</p>
               <h3 className="step-title">The public page</h3>
+              <p className="source">Free</p>
               <p>Profile, portfolio, labelled stats, brief form, and a shareable link.</p>
             </div>
             <div className="price-card">
-              <p className="micro">Coming soon</p>
               <h3 className="step-title">Pro · $9/month or $79/year</h3>
+              <p className="source">Coming soon</p>
               <p>Pitch tracking, views by source, reply templates, custom domain, and stats refresh.</p>
             </div>
           </div>
@@ -525,7 +508,6 @@ export default function LandingClient({
 
       <section className="section">
         <div className="wrap faq">
-          <p className="micro">FAQ</p>
           <h2>Straight answers</h2>
           <p className="section-deck">The questions that come up before anyone pastes a link.</p>
           {FAQS.map((item) => (
@@ -539,7 +521,6 @@ export default function LandingClient({
 
       <section className="section close-cta">
         <div className="wrap hero-v2-inner">
-          <p className="micro">Start here</p>
           <h2>Start with the link already in your bio.</h2>
           <p className="section-deck">Paste it. See the draft. Keep what is true, then publish.</p>
           <PasteBlock

@@ -17,7 +17,6 @@ export default function AuthCompletePage() {
 
   return (
     <main className="wrap" style={{ padding: "64px 20px" }}>
-      <p className="micro">Account</p>
       <h1>Finishing sign-in</h1>
       <p className="source">You are staying on the creator site.</p>
     </main>

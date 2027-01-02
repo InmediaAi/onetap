@@ -12,11 +12,13 @@ import {
   heroStats,
   lookbookPhotos,
   publicSections,
+  sourceKind,
   visibleReels,
   workKindLabel,
 } from "@/lib/format";
 import type { CreatorProfile, PortfolioItem, SectionKey, ServiceItem } from "@/lib/types";
 import Toast from "@/components/Toast";
+import EditorialImage from "@/components/EditorialImage";
 import EditChip from "./EditChip";
 import HorizontalRail from "./HorizontalRail";
 import LinkRow from "./LinkRow";
@@ -52,6 +54,7 @@ export default function ProfilePage({
   const [shareOpen, setShareOpen] = useState(false);
   const [liveShare, setLiveShare] = useState(false);
   const [open, setOpen] = useState<PortfolioItem | null>(null);
+  const touchX = useRef<number | null>(null);
   const [filter, setFilter] = useState("all");
   const [active, setActive] = useState("reels");
   const [prefill, setPrefill] = useState("");
@@ -68,6 +71,9 @@ export default function ProfilePage({
   });
   const lookbook = lookbookPhotos(profile);
   const gallery = galleryItems(profile);
+  const lightboxItems = [...visibleReels(profile), ...lookbook, ...gallery].filter(
+    (item, index, list) => list.findIndex((row) => row.id === item.id) === index,
+  );
   const shareUrl = `${shareBase}/${profile.slug}?src=share`;
   const name = firstName(profile.displayName);
 
@@ -75,34 +81,35 @@ export default function ProfilePage({
     setProfile(initial);
   }, [initial]);
 
-  useEffect(() => {
-    const nodes = document.querySelectorAll(".cp-reveal");
-    const io = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) entry.target.classList.add("is-in");
-        });
-      },
-      { threshold: 0.16 },
-    );
-    nodes.forEach((node) => io.observe(node));
-    return () => io.disconnect();
-  }, [profile, editing]);
+  function stepLightbox(dir: -1 | 1) {
+    if (!open || !lightboxItems.length) return;
+    const index = lightboxItems.findIndex((item) => item.id === open.id);
+    const next = lightboxItems[(index + dir + lightboxItems.length) % lightboxItems.length];
+    if (next) setOpen(next);
+  }
 
   useEffect(() => {
     const ids = ["reels", "lookbook", "audience", "rates", "enquire"];
     function onScroll() {
+      const nav = document.querySelector(".cp-nav");
+      const mark = (nav?.getBoundingClientRect().bottom || 68) + 28;
       let current = ids[0];
       for (const id of ids) {
         const node = document.getElementById(id);
         if (!node) continue;
-        if (node.getBoundingClientRect().top <= 120) current = id;
+        if (node.getBoundingClientRect().top <= mark) current = id;
       }
       setActive(current);
     }
     onScroll();
+    const id = window.location.hash.slice(1);
+    if (id) document.getElementById(id)?.scrollIntoView();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    window.addEventListener("hashchange", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("hashchange", onScroll);
+    };
   }, [sections]);
 
   useEffect(() => {
@@ -111,10 +118,12 @@ export default function ProfilePage({
         setOpen(null);
         setShareOpen(false);
       }
+      if (event.key === "ArrowRight") stepLightbox(1);
+      if (event.key === "ArrowLeft") stepLightbox(-1);
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [open, lightboxItems]);
 
   function patch(partial: Partial<CreatorProfile>) {
     setProfile((current) => {
@@ -185,7 +194,7 @@ export default function ProfilePage({
   const show = (key: SectionKey) => editing || sections.includes(key);
 
   return (
-    <div className="cp">
+    <div className={isOwner ? "cp is-owner" : "cp"}>
       {profile.isDemo ? (
         <div className="cp-banner">Illustrative example. Mira Solenne and all figures, photos, and videos on demo pages are sample data.</div>
       ) : null}
@@ -199,7 +208,7 @@ export default function ProfilePage({
               </a>
             ))}
           </nav>
-          <div style={{ display: "flex", gap: 8, position: "relative" }}>
+          <div className="cp-nav-actions" style={{ display: "flex", gap: 8, position: "relative" }}>
             {isOwner ? (
               <button className="cp-edit" type="button" onClick={() => setEditing((value) => !value)}>
                 {editing ? "Preview" : "Edit profile"}
@@ -234,42 +243,45 @@ export default function ProfilePage({
       {liveShare ? <div className="cp-banner">Your page is live — Share</div> : null}
       {error ? <div className="cp-banner">{error}</div> : null}
 
-      <main className="cp-wrap">
-        <section className="cp-hero cp-reveal" id="top">
-          <div>
-            <p className="cp-kicker">
-              {[profile.headline || profile.niches.join(" & "), profile.location].filter(Boolean).join(" · ")}
-              {profile.isDemo ? " · Illustrative example" : ""}
-            </p>
-            <h1>
-              {profile.displayName.trim().split(/\s+/).map((part, index) => (
-                <span key={`${part}-${index}`}>
-                  {index ? <br /> : null}
-                  {part}
-                </span>
-              )) || "Your name"}
-            </h1>
-            <p className="cp-handle">
-              {[profile.handle, (profile.languages || []).join(", ")].filter(Boolean).join(" · ")}
-            </p>
-            <p className="cp-bio">{profile.intro || profile.bio}</p>
-            <div className="cp-actions">
-              <a className="cp-solid" href="#enquire">{profile.ctaPrimary || "Work with me"}</a>
-              <a className="cp-ghost" href="#reels">{profile.ctaSecondary || "Watch reels"}</a>
-            </div>
-            <LinkRow links={profile.socials} />
-            {editing ? <EditChip label="Edit profile" onClick={() => setSheet("hero")} /> : null}
+      <section className="cp-hero" id="top">
+        {profile.photoUrl || editing ? (
+          <div className={`cp-hero-photo${profile.photoUrl ? "" : " is-empty"}`}>
+            {profile.photoUrl ? (
+              <EditorialImage src={profile.photoUrl} alt={profile.displayName} priority sizes="100vw" />
+            ) : (
+              <button className="cp-portrait-empty" type="button" onClick={() => setSheet("hero")}>
+                <span>Portrait</span>
+                Add a profile photo
+              </button>
+            )}
           </div>
-          {profile.photoUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img className="cp-portrait" src={profile.photoUrl} alt={profile.displayName} />
-          ) : editing ? (
-            <button className="cp-portrait cp-portrait-empty" type="button" onClick={() => setSheet("hero")}>Add a profile photo</button>
-          ) : null}
-        </section>
+        ) : null}
+        <div className="cp-wrap cp-hero-copy">
+          <h1>
+            {profile.displayName.trim().split(/\s+/).map((part, index) => (
+              <span key={`${part}-${index}`}>
+                {index ? <br /> : null}
+                {part}
+              </span>
+            )) || "Your name"}
+          </h1>
+          <p className="cp-handle">
+            {[profile.headline || profile.niches.join(" & "), profile.location, profile.handle, (profile.languages || []).join(", ")].filter(Boolean).join(" · ")}
+            {profile.isDemo ? " · Illustrative example" : ""}
+          </p>
+          <p className="cp-bio">{profile.intro || profile.bio}</p>
+          <div className="cp-actions">
+            <a className="cp-text-link" href="#enquire">{profile.ctaPrimary || "Work with me"}</a>
+            <a className="cp-text-link" href="#reels">{profile.ctaSecondary || "Watch reels"}</a>
+          </div>
+          <LinkRow links={profile.socials} />
+          {editing ? <EditChip label="Edit profile" onClick={() => setSheet("hero")} /> : null}
+        </div>
+      </section>
 
+      <main className="cp-wrap">
         {stats.length || editing ? (
-          <section className="cp-stats cp-reveal">
+          <section className="cp-stats">
             {stats.map((metric) => (
               <div key={`${metric.platform}-${metric.key}`}>
                 <p className="cp-kicker">{metric.platform || metric.label}</p>
@@ -282,8 +294,8 @@ export default function ProfilePage({
         ) : null}
 
         {show("brands") ? (
-          <section className="cp-section cp-reveal">
-            <p className="cp-kicker">Selected collaborations{profile.isDemo ? " · Illustrative" : ""}</p>
+          <section className="cp-section ">
+            <h2>Selected collaborations{profile.isDemo ? " · Illustrative" : ""}</h2>
             <HorizontalRail>
               {profile.brands.map((brand) => (
                 <div className="cp-card" key={brand} style={{ flexBasis: "auto" }}>
@@ -296,16 +308,15 @@ export default function ProfilePage({
         ) : null}
 
         {show("videos") ? (
-          <section className="cp-section cp-reveal" id="reels">
+          <section className="cp-section " id="reels">
             <div className="cp-section-head">
               <div>
-                <p className="cp-kicker">03 — Motion & UGC reels</p>
                 <h2>Selected Reels</h2>
               </div>
               <div className="cp-filters">
                 {["all", "ugc", "sponsored", "beauty", "fashion"].map((item) => (
                   <button key={item} type="button" className={filter === item ? "is-on" : ""} onClick={() => setFilter(item)}>
-                    {item}
+                    {item === "ugc" ? "UGC" : item}
                   </button>
                 ))}
               </div>
@@ -330,24 +341,21 @@ export default function ProfilePage({
         ) : null}
 
         {show("photos") ? (
-          <section className="cp-section cp-reveal" id="lookbook">
+          <section className="cp-section " id="lookbook">
             <div className="cp-section-head">
               <div>
-                <p className="cp-kicker">02 — Editorial stills & campaigns</p>
                 <h2>Lookbook & Still Life</h2>
               </div>
-              <p className="cp-muted">Click any frame for full-screen view</p>
             </div>
             <HorizontalRail>
               {lookbook.map((item) => (
                 <figure className="cp-card" key={item.id}>
                   <button type="button" onClick={() => setOpen(item)} style={{ border: 0, padding: 0, background: "none", width: "100%" }}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={item.mediaUrl} alt={item.title || ""} loading="lazy" />
+                    <EditorialImage src={item.mediaUrl} alt={item.title || ""} sizes="(min-width: 760px) 28vw, 72vw" />
                   </button>
                   <figcaption>
                     {item.title}
-                    <span className="cp-source"> {item.caption}</span>
+                    <span className="cp-source">{item.caption || workKindLabel(item.workKind)}</span>
                   </figcaption>
                 </figure>
               ))}
@@ -357,8 +365,8 @@ export default function ProfilePage({
         ) : null}
 
         {show("gallery") ? (
-          <section className="cp-section cp-reveal">
-            <p className="cp-kicker">Gifted & sample gallery</p>
+          <section className="cp-section ">
+            <h2>Gifted & sample gallery</h2>
             {editing ? <EditChip label="Edit gallery" onClick={() => setSheet("photos")} /> : null}
             <HorizontalRail>
               {gallery.map((item) => (
@@ -367,12 +375,12 @@ export default function ProfilePage({
                     {item.mediaType === "video" ? (
                       <ReelVideo item={item} />
                     ) : (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={item.mediaUrl} alt={item.title || ""} loading="lazy" />
+                      <EditorialImage src={item.mediaUrl} alt={item.title || ""} sizes="(min-width: 760px) 28vw, 72vw" />
                     )}
                   </button>
                   <figcaption>
-                    {item.title} <span className="cp-source">{workKindLabel(item.workKind)}</span>
+                    {item.title}
+                    <span className="cp-source">{workKindLabel(item.workKind)}</span>
                   </figcaption>
                 </figure>
               ))}
@@ -381,10 +389,9 @@ export default function ProfilePage({
         ) : null}
 
         {show("capabilities") ? (
-          <section className="cp-section cp-reveal">
+          <section className="cp-section ">
             <div className="cp-caps">
               <div>
-                <p className="cp-kicker">04 — Capabilities</p>
                 <h2>What I Create</h2>
                 <p className="cp-bio">{profile.capabilities?.intro}</p>
               </div>
@@ -402,10 +409,9 @@ export default function ProfilePage({
         ) : null}
 
         {show("audience") ? (
-          <section className="cp-section cp-reveal" id="audience">
+          <section className="cp-section " id="audience">
             <div className="cp-section-head">
               <div>
-                <p className="cp-kicker">05 — Audience & performance</p>
                 <h2>Audience & Statistics</h2>
               </div>
               <p className="cp-muted">Every figure displays its source and date.{profile.isDemo ? " All figures are illustrative examples." : ""}</p>
@@ -422,7 +428,7 @@ export default function ProfilePage({
                 {(profile.audience?.topCountries || []).map((item) => (
                   <div className="cp-aud-row" key={item.name}><span className="cp-aud-n">{item.percent}%</span><span>{item.name}</span></div>
                 ))}
-                {profile.audience ? <p className="cp-source">{profile.audience.source} · {formatDate(profile.audience.asOf)}</p> : null}
+                {profile.audience ? <p className="cp-source">{sourceKind(profile.audience.source)} · {formatDate(profile.audience.asOf)}</p> : null}
               </div>
               <div>
                 <p className="cp-display">Statistics</p>
@@ -450,14 +456,13 @@ export default function ProfilePage({
         ) : null}
 
         {show("caseStudies") ? (
-          <section className="cp-section cp-reveal">
-            <p className="cp-kicker">Case studies</p>
+          <section className="cp-section ">
+            <h2>Case studies</h2>
             <HorizontalRail>
               {(profile.caseStudies || []).map((item) => (
                 <article className="cp-card" key={item.id}>
                   {item.imageUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={item.imageUrl} alt="" loading="lazy" />
+                    <EditorialImage src={item.imageUrl} alt="" sizes="(min-width: 760px) 28vw, 72vw" />
                   ) : null}
                   <h3 className="cp-display" style={{ fontSize: 28, marginTop: 12 }}>{item.brandName}</h3>
                   <p>{item.summary}</p>
@@ -470,8 +475,8 @@ export default function ProfilePage({
         ) : null}
 
         {show("testimonials") ? (
-          <section className="cp-section cp-reveal">
-            <p className="cp-kicker">Testimonials</p>
+          <section className="cp-section ">
+            <h2>Testimonials</h2>
             <HorizontalRail>
               {profile.testimonials.map((item) => (
                 <blockquote className="cp-card" key={item.id}>
@@ -485,8 +490,7 @@ export default function ProfilePage({
         ) : null}
 
         {show("services") ? (
-          <section className="cp-section cp-reveal" id="rates">
-            <p className="cp-kicker">Deliverables & rates</p>
+          <section className="cp-section " id="rates">
             <h2>Deliverables and rates</h2>
             {(["ugc", "sponsored", "addon"] as const).map((group) => {
               const rows = profile.services.filter((item) => item.visible !== false && item.rateVisibility !== "hidden" && (item.group || "ugc") === group);
@@ -501,24 +505,22 @@ export default function ProfilePage({
                         <p className="cp-source">{item.deliverables || item.description}</p>
                         <div>
                           <p>{item.rateVisibility === "show_price" ? formatPrice(item.startingPrice, item.currency) : "Rates on request"}</p>
-                          <button className="cp-ghost" type="button" onClick={() => enquireFor(item)}>Enquire</button>
+                          <button className="cp-text-link" type="button" onClick={() => enquireFor(item)}>Enquire</button>
                         </div>
                       </article>
                     ))}
                   </div>
                   <div className="cp-rate-mobile">
-                    <HorizontalRail>
-                      {rows.map((item) => (
-                        <article className="cp-card cp-rate" key={item.id} style={{ flexBasis: "86%" }}>
-                          <strong>{item.name}</strong>
-                          <p className="cp-source">{item.deliverables || item.description}</p>
-                          <div>
-                            <p>{item.rateVisibility === "show_price" ? formatPrice(item.startingPrice, item.currency) : "Rates on request"}</p>
-                            <button className="cp-ghost" type="button" onClick={() => enquireFor(item)}>Enquire</button>
-                          </div>
-                        </article>
-                      ))}
-                    </HorizontalRail>
+                    {rows.map((item) => (
+                      <article className="cp-rate" key={item.id}>
+                        <strong>{item.name}</strong>
+                        <p className="cp-source">{item.deliverables || item.description}</p>
+                        <div className="cp-rate-foot">
+                          <p>{item.rateVisibility === "show_price" ? formatPrice(item.startingPrice, item.currency) : "Rates on request"}</p>
+                          <button className="cp-text-link" type="button" onClick={() => enquireFor(item)}>Enquire</button>
+                        </div>
+                      </article>
+                    ))}
                   </div>
                 </div>
               );
@@ -528,14 +530,14 @@ export default function ProfilePage({
         ) : null}
 
         {show("about") ? (
-          <section className="cp-section cp-reveal" id="about">
+          <section className="cp-section " id="about">
             <div className="cp-enquire">
               {profile.photoUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img className="cp-portrait" src={profile.photoUrl} alt="" />
+                <span className="cp-portrait">
+                  <EditorialImage src={profile.photoUrl} alt="" sizes="(min-width: 900px) 320px, 100vw" />
+                </span>
               ) : null}
               <div>
-                <p className="cp-kicker">08 — About</p>
                 <h2>About {name}</h2>
                 <p>{profile.about || profile.bio}</p>
               </div>
@@ -544,10 +546,9 @@ export default function ProfilePage({
           </section>
         ) : null}
 
-        <section className="cp-section cp-reveal" id="enquire">
+        <section className="cp-section " id="enquire">
           <div className="cp-enquire">
             <div>
-              <p className="cp-kicker">09 — Enquire</p>
               <h2>Work with {name}</h2>
               <p className="cp-muted">Usually replies within 2 business days. Direct contact with the creator — no fees or commission. Sending a brief does not confirm a booking.</p>
             </div>
@@ -559,13 +560,14 @@ export default function ProfilePage({
       <footer className="cp-footer">
         <div className="cp-wrap cp-footer-grid">
           <div>
-            <p className="cp-kicker">More from {name}</p>
             <LinkRow links={profile.socials} tone="dark" />
             {editing ? <EditChip label="Edit footer" onClick={() => setSheet("footer")} /> : null}
             <p className="cp-source" style={{ marginTop: 24 }}>
-              Made with OneTap Atelier · Last updated {formatDate(profile.updatedAt) || "—"} ·{" "}
-              <a href={profile.footer?.privacyHref || "/privacy"}>Privacy</a> ·{" "}
-              <a href={profile.footer?.termsHref || "/terms"}>Terms</a> ·{" "}
+              Made with OneTap Atelier · Last updated {formatDate(profile.updatedAt) || "—"}
+            </p>
+            <p className="cp-footer-links">
+              <a href={profile.footer?.privacyHref || "/privacy"}>Privacy</a>
+              <a href={profile.footer?.termsHref || "/terms"}>Terms</a>
               <a href={profile.footer?.reportHref || "mailto:privacy@onetapatelier.com"}>Report</a>
             </p>
             {profile.isDemo ? <p className="cp-source">Illustrative example. Not affiliated with a real creator.</p> : null}
@@ -575,16 +577,32 @@ export default function ProfilePage({
       </footer>
 
       {open ? (
-        <div className="cp-lightbox" role="dialog" aria-modal="true" onClick={() => setOpen(null)}>
-          <button className="cp-ghost" type="button" onClick={() => setOpen(null)} style={{ position: "absolute", top: 16, right: 16, background: "#f5f1eb" }}>
+        <div
+          className="cp-lightbox"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setOpen(null)}
+          onTouchStart={(event) => { touchX.current = event.changedTouches[0]?.clientX ?? null; }}
+          onTouchEnd={(event) => {
+            const start = touchX.current;
+            const end = event.changedTouches[0]?.clientX;
+            touchX.current = null;
+            if (start == null || end == null) return;
+            if (end - start > 40) stepLightbox(-1);
+            if (start - end > 40) stepLightbox(1);
+          }}
+        >
+          <button className="cp-lightbox-close" type="button" onClick={() => setOpen(null)}>
             Close
           </button>
+          <button className="cp-lightbox-nav prev" type="button" onClick={(event) => { event.stopPropagation(); stepLightbox(-1); }}>Prev</button>
           {open.mediaType === "video" ? (
             <video src={open.mediaUrl} controls autoPlay playsInline poster={open.posterUrl} onClick={(event) => event.stopPropagation()} />
           ) : (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={open.mediaUrl} alt={open.title || ""} />
+            <img src={open.mediaUrl} alt={open.title || ""} onClick={(event) => event.stopPropagation()} />
           )}
+          <button className="cp-lightbox-nav next" type="button" onClick={(event) => { event.stopPropagation(); stepLightbox(1); }}>Next</button>
         </div>
       ) : null}
 
@@ -712,7 +730,7 @@ function EnquiryForm({ slug, source, prefill }: { slug: string; source?: string;
       <label htmlFor="message">Message</label>
       <textarea id="message" name="message" rows={4} required value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Brief, deliverables, timeline, and usage rights" />
       <details>
-        <summary className="cp-kicker">More details (optional)</summary>
+        <summary>More details</summary>
         <label htmlFor="budgetRange">Budget</label>
         <select id="budgetRange" name="budgetRange" defaultValue="not_sure">
           <option value="under_500">Under $500</option>

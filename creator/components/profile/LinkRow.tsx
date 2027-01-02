@@ -1,6 +1,5 @@
 import { linkLabel } from "@/lib/links";
 import type { SocialLink } from "@/lib/types";
-import LinkIcon from "./LinkIcons";
 
 export default function LinkRow({
   links,
@@ -19,8 +18,7 @@ export default function LinkRow({
           target="_blank"
           rel="noopener noreferrer"
         >
-          <LinkIcon platform={link.platform} />
-          <span>{linkLabel(link)}</span>
+          {linkLabel(link)}
         </a>
       ))}
     </div>

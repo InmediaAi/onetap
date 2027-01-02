@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import SiteHeader from "@/components/SiteHeader";
 import ShowcasePicker from "@/components/profile/ShowcasePicker";
 import { getSessionUser } from "@/lib/auth";
 import { demoFixturesEnabled } from "@/lib/format";
@@ -38,5 +39,10 @@ export default async function OnboardingPage() {
     ];
     next = { ...profile, suggestions };
   }
-  return <ShowcasePicker initial={next} />;
+  return (
+    <>
+      <SiteHeader />
+      <ShowcasePicker initial={next} />
+    </>
+  );
 }

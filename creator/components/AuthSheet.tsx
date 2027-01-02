@@ -1,6 +1,5 @@
 "use client";
 
-import { Eye, EyeOff, Mail, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { authCallbackUrl, browserOrigin } from "@/lib/redirect";
 import { createBrowserSupabase } from "@/lib/supabase/client";
@@ -162,12 +161,11 @@ export default function AuthSheet({
             <button type="button" className={mode === "login" ? "is-on" : ""} onClick={() => onMode("login")}>Log in</button>
             <button type="button" className={mode === "signup" ? "is-on" : ""} onClick={() => onMode("signup")}>Sign up</button>
           </div>
-          <button className="icon-btn" type="button" onClick={onClose} aria-label="Close"><X size={18} /></button>
+          <button className="quiet" type="button" onClick={onClose}>Close</button>
         </div>
         <h2 id={titleId}>{checkEmail ? "Check your email" : mode === "signup" ? "Create your page" : "Welcome back"}</h2>
         {checkEmail ? (
           <div className="confirm-state">
-            <div className="confirm-icon"><Mail size={22} /></div>
             <p>We sent a confirmation link to <strong>{email}</strong>. Open it to continue. You will land back on this creator site.</p>
             <p className="source">Check spam if it is not there in a minute.</p>
             <div className="field-error" role={error ? "alert" : undefined}>{error}</div>
@@ -181,8 +179,8 @@ export default function AuthSheet({
             <label className="field-label" htmlFor="auth-password">Password</label>
             <div className="password-row">
               <input className="field" id="auth-password" type={showPassword ? "text" : "password"} autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} />
-              <button className="icon-btn" type="button" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword((value) => !value)}>
-                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              <button className="quiet" type="button" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword((value) => !value)}>
+                {showPassword ? "Hide" : "Show"}
               </button>
             </div>
             <p className="source">Same email as onetapatelier.com. No Instagram password is asked.</p>
