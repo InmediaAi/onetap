@@ -149,8 +149,8 @@ async function fetchInstagram(parsed: ParsedHandle): Promise<LookupLink> {
     return { response, data };
   };
   try {
-    let { response, data } = await readGraph(discovery(",view_count"));
-    if ((!response.ok || data?.error) && /view_count/i.test(data?.error?.message || "")) {
+    let { response, data } = await readGraph(discovery(",media_product_type,view_count,children{media_type,media_url,thumbnail_url}"));
+    if ((!response.ok || data?.error) && /view_count|media_product_type|children/i.test(data?.error?.message || "")) {
       ({ response, data } = await readGraph(discovery("")));
     }
     if (!response.ok || data?.error || !data?.business_discovery) {
@@ -189,16 +189,23 @@ async function fetchInstagram(parsed: ParsedHandle): Promise<LookupLink> {
       const permalink = /^https:\/\/(www\.)?instagram\.com\//.test(String(item.permalink || ""))
         ? String(item.permalink)
         : "";
-      const thumbnailUrl = safeInstagramMediaUrl(item.thumbnail_url || item.media_url);
-      const mediaUrl = safeInstagramMediaUrl(item.media_url);
+      const children = item.children && typeof item.children === "object" && Array.isArray((item.children as { data?: unknown[] }).data)
+        ? ((item.children as { data: Record<string, unknown>[] }).data)
+        : [];
+      const firstChild = children[0];
+      const carousel = String(item.media_type || "").toUpperCase() === "CAROUSEL_ALBUM";
+      const thumbnailUrl = safeInstagramMediaUrl(item.thumbnail_url || firstChild?.thumbnail_url || item.media_url || firstChild?.media_url);
+      const mediaUrl = safeInstagramMediaUrl((carousel ? firstChild?.media_url : item.media_url) || item.media_url || firstChild?.media_url);
       if (!permalink && !thumbnailUrl && !mediaUrl) return [];
       const likes = Number(item.like_count);
       const comments = Number(item.comments_count);
+      const product = String(item.media_product_type || "");
+      const reel = /\/reel\//i.test(permalink) || product.toUpperCase() === "REELS" || String(item.media_type || "").toUpperCase() === "VIDEO";
       return [
         {
           id: String(item.id || `ig-${index}`),
-          caption: String(item.caption || "Recent post").slice(0, 120),
-          mediaType: String(item.media_type || ""),
+          caption: String(item.caption || "Recent post").slice(0, 280),
+          mediaType: reel ? "VIDEO" : carousel ? "CAROUSEL_ALBUM" : String(item.media_type || "IMAGE"),
           mediaUrl,
           thumbnailUrl,
           permalink,

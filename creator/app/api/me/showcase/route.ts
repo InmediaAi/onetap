@@ -7,7 +7,7 @@ import { getOwnerProfile, saveOwnerDraft } from "@/lib/store";
 import type { Suggestion } from "@/lib/types";
 
 async function materialize(userId: string, item: Suggestion) {
-  const video = isReelType(item.mediaType);
+  const video = isReelType(item.mediaType, item.permalink);
   const source = video ? item.mediaUrl || item.thumbnailUrl || "" : item.mediaUrl || item.thumbnailUrl || "";
   const copied = source ? await copyRemoteMedia(userId, source, video ? "video" : "image") : { url: item.permalink || "", copied: false };
   let poster: string | undefined;
@@ -41,10 +41,10 @@ export async function POST(req: Request) {
 
   const videos = [];
   const photos = [];
-  for (const item of picked.reels.filter((entry) => isReelType(entry.mediaType)).slice(0, 6)) {
+  for (const item of picked.reels.filter((entry) => isReelType(entry.mediaType, entry.permalink)).slice(0, 6)) {
     videos.push(await materialize(user.id, item));
   }
-  for (const item of picked.photos.filter((entry) => isPhotoType(entry.mediaType)).slice(0, 9)) {
+  for (const item of picked.photos.filter((entry) => isPhotoType(entry.mediaType, entry.permalink)).slice(0, 9)) {
     photos.push(await materialize(user.id, item));
   }
 

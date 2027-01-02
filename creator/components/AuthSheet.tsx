@@ -183,7 +183,7 @@ export default function AuthSheet({
                 {showPassword ? "Hide" : "Show"}
               </button>
             </div>
-            <p className="source">Same email as onetapatelier.com. No Instagram password is asked.</p>
+            <p className="source">Use the same account as OneTap Atelier. We never ask for your Instagram password.</p>
             <div className="field-error" role={fieldError || error ? "alert" : undefined}>{fieldError || error}</div>
             <div className="auth-actions">
               <button className="btn" type="submit" disabled={busy}>{busy ? "Please wait" : mode === "signup" ? "Create account" : "Log in"}</button>

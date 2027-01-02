@@ -32,6 +32,14 @@ export async function dbV2Ready(): Promise<boolean> {
   return v2Ready;
 }
 
+export async function dbSlugStatus(slug: string): Promise<string | null> {
+  const client = createServiceClient() || createAnonSchemaClient();
+  if (!client) return null;
+  const { data } = await client.schema("creator_profile").from("profiles").select("status").eq("slug", slug).maybeSingle();
+  const status = (data as { status?: string } | null)?.status;
+  return status || null;
+}
+
 export async function dbGetPublic(slug: string): Promise<CreatorProfile | null> {
   const client = createAnonSchemaClient() || createServiceClient();
   if (!client) return null;

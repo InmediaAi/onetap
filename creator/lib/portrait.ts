@@ -67,7 +67,9 @@ export async function choosePortrait(avatarUrl: string | undefined, suggestions:
   if (avatarUrl) {
     const avatar = await readImage(avatarUrl);
     const vision = await visionScore(avatarUrl);
-    const sharpEnough = avatar && avatar.width >= 320 && avatar.height >= 320 && avatar.sharpness >= 18;
+    const ratio = avatar ? avatar.width / Math.max(avatar.height, 1) : 1;
+    const logoLike = Boolean(avatar && (Math.abs(ratio - 1) < 0.08 || ratio > 1.25 || avatar.sharpness < 18));
+    const sharpEnough = avatar && avatar.width >= 320 && avatar.height >= 320 && avatar.sharpness >= 18 && !logoLike;
     if (sharpEnough && (vision == null || vision >= 6)) return avatarUrl;
   }
   const photos = rankSuggestions(suggestions.filter((item) => isPhotoType(item.mediaType) && !looksTextHeavy(item)));

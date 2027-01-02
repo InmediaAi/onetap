@@ -18,8 +18,8 @@ export default function ShowcasePicker({ initial }: { initial: CreatorProfile })
   const [photoIds, setPhotoIds] = useState<string[]>(() => picks.photos.map((item) => item.id));
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const reels = useMemo(() => (profile.suggestions || []).filter((item) => isReelType(item.mediaType)), [profile.suggestions]);
-  const photos = useMemo(() => (profile.suggestions || []).filter((item) => isPhotoType(item.mediaType)), [profile.suggestions]);
+  const reels = useMemo(() => (profile.suggestions || []).filter((item) => isReelType(item.mediaType, item.permalink)), [profile.suggestions]);
+  const photos = useMemo(() => (profile.suggestions || []).filter((item) => isPhotoType(item.mediaType, item.permalink)), [profile.suggestions]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -78,7 +78,7 @@ export default function ShowcasePicker({ initial }: { initial: CreatorProfile })
           <>
             <p className="cp-muted">
               The strongest public {reels.length ? "reels and stills" : "stills"} from this account are already selected. Tap to change them.
-              {reels.length ? ` Reels ${reelIds.length} of 6.` : " This account has no public reels."} Photos {photoIds.length} of 9.
+              {reels.length ? ` Reels ${reelIds.length} selected of ${reels.length}.` : " This account has no public reels."} Photos {photoIds.length} selected of {photos.length}.
             </p>
             {reels.length ? (
               <MediaGrid items={reels} selected={reelIds} onToggle={(id) => toggle(reelIds, id, setReelIds, 6)} empty="No public reels came back for this account. You can add your own later." />

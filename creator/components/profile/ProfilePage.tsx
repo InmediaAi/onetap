@@ -55,6 +55,7 @@ export default function ProfilePage({
   const [active, setActive] = useState("reels");
   const [prefill, setPrefill] = useState("");
   const [sheet, setSheet] = useState<EditorKey | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [toast, setToast] = useState("");
   const saveTimer = useRef<number | null>(null);
   const sections = useMemo(() => publicSections(profile), [profile]);
@@ -126,7 +127,7 @@ export default function ProfilePage({
 
   function patch(partial: Partial<CreatorProfile>) {
     setProfile((current) => {
-      const next = { ...current, ...partial };
+      const next = { ...current, ...partial, hasUnpublishedChanges: current.status === "published" ? true : current.hasUnpublishedChanges };
       if (isOwner) queueSave(next);
       return next;
     });
@@ -140,6 +141,7 @@ export default function ProfilePage({
   }
 
   async function autosave(next: CreatorProfile) {
+    setSaved("Saving…");
     const res = await fetch("/api/me/profile", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
@@ -148,9 +150,21 @@ export default function ProfilePage({
     const data = await res.json();
     if (!res.ok) setError(data.error || "Could not save.");
     else {
-      setSaved("Saved");
+      setProfile(data.profile || next);
+      setSaved(next.status === "published" ? "Saved" : "Saved");
       setToast("Draft saved");
       setTimeout(() => { setSaved(""); setToast(""); }, 1600);
+    }
+  }
+
+  async function unpublish() {
+    const res = await fetch("/api/me/unpublish", { method: "POST" });
+    const data = await res.json();
+    if (!res.ok) setError(data.error || "Could not hide the page.");
+    else {
+      setProfile(data.profile);
+      setSaved("Saved");
+      setToast("Page hidden");
     }
   }
 
@@ -163,6 +177,7 @@ export default function ProfilePage({
       setProfile(data.profile);
       setLiveShare(true);
       setShareOpen(true);
+      setSaved("Published");
       setToast("Published");
     }
   }
@@ -209,7 +224,7 @@ export default function ProfilePage({
           </nav>
           <div className="cp-nav-actions" style={{ display: "flex", gap: 8, position: "relative" }}>
             {isOwner ? (
-              <>
+              <div className="header-auth-wide">
                 <a className="cp-edit" href={`/${profile.slug}`}>My page</a>
                 <a className="cp-edit" href={`/${profile.slug}?edit=1`}>Edit</a>
                 {editing ? (
@@ -217,8 +232,9 @@ export default function ProfilePage({
                 ) : null}
                 <a className="cp-edit" href="/dashboard">Dashboard</a>
                 <button className="cp-edit" type="button" onClick={() => void fetch("/api/auth/logout", { method: "POST" }).then(() => { window.location.href = "/"; })}>Log out</button>
-              </>
+              </div>
             ) : null}
+            {isOwner ? <button className="cp-share header-menu-btn" type="button" onClick={() => setMenuOpen(true)}>Menu</button> : null}
             <button className="cp-share" type="button" onClick={() => setShareOpen((value) => !value)}>
               Share
             </button>
@@ -226,11 +242,26 @@ export default function ProfilePage({
         </div>
         {shareOpen ? <ShareSheet url={shareUrl} title={profile.displayName} onClose={() => { setShareOpen(false); setLiveShare(false); }} /> : null}
       </header>
+      {menuOpen ? (
+        <div className="auth-scrim" onClick={() => setMenuOpen(false)}>
+          <div className="auth-sheet" role="dialog" aria-label="Account" onClick={(event) => event.stopPropagation()}>
+            <div className="sheet-handle" aria-hidden="true" />
+            <div className="account-menu">
+              <a href={`/${profile.slug}`}>My page</a>
+              <a href={`/${profile.slug}?edit=1`}>Edit</a>
+              <a href="/dashboard">Dashboard</a>
+              <button type="button" onClick={() => { setMenuOpen(false); setShareOpen(true); }}>Share</button>
+              <button type="button" onClick={() => void fetch("/api/auth/logout", { method: "POST" }).then(() => { window.location.href = "/"; })}>Log out</button>
+              <button type="button" onClick={() => setMenuOpen(false)}>Close</button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {isOwner ? (
         <div className="cp-ownerbar">
-          <span>{editing ? "Editing" : "Your page"}</span>
-          <span className="save-pill">{saved || (editing ? "Unsaved changes save automatically" : "Preview")}</span>
+          <span className="status-chip">{statusLabel(profile)}</span>
+          <span className="save-pill">{saved || (profile.status === "published" ? "Published" : "Draft")}</span>
           <button className="cp-ghost" type="button" onClick={() => setEditing((value) => !value)}>{editing ? "Preview" : "Edit"}</button>
         </div>
       ) : null}
@@ -239,8 +270,9 @@ export default function ProfilePage({
         <nav className="cp-dock" aria-label="Owner actions">
           <button type="button" onClick={() => setEditing((value) => !value)}>{editing ? "Preview" : "Edit"}</button>
           <button type="button" onClick={() => setShareOpen(true)}>Share</button>
-          <button type="button" onClick={() => void publish()}>Publish</button>
-          <span className="dock-save">{saved || "Editing"}</span>
+          <button type="button" onClick={() => void publish()}>{publishLabel(profile)}</button>
+          {profile.status === "published" ? <button type="button" onClick={() => void unpublish()}>Unpublish</button> : null}
+          <span className="dock-save">{saved || statusLabel(profile)}</span>
         </nav>
       ) : null}
       <Toast message={toast} />
@@ -252,7 +284,7 @@ export default function ProfilePage({
         {profile.photoUrl || editing ? (
           <div className={`cp-hero-photo${profile.photoUrl ? "" : " is-empty"}`}>
             {profile.photoUrl ? (
-              <EditorialImage src={profile.photoUrl} alt={profile.displayName} priority sizes="100vw" />
+              <EditorialImage src={profile.photoUrl} alt={profile.displayName} priority sizes="100vw" fit="auto" />
             ) : (
               <button className="cp-portrait-empty" type="button" onClick={() => setSheet("hero")}>
                 <span>Portrait</span>
@@ -323,9 +355,8 @@ export default function ProfilePage({
                     {item.durationSeconds ? <span className="cp-duration">{formatDuration(item.durationSeconds)}</span> : null}
                   </button>
                   <figcaption>
-                    {item.title}
-                    <br />
-                    <span className="cp-source">{[item.caption, workKindLabel(item.workKind)].filter(Boolean).join(" · ")}</span>
+                    <span className="caption-clamp">{item.caption || item.title}</span>
+                    {workKindLabel(item.workKind) ? <span className="cp-source">{workKindLabel(item.workKind)}</span> : null}
                   </figcaption>
                 </figure>
               ))}
@@ -348,8 +379,8 @@ export default function ProfilePage({
                     <EditorialImage src={item.mediaUrl} alt={item.title || ""} sizes="(min-width: 760px) 28vw, 72vw" />
                   </button>
                   <figcaption>
-                    {item.title}
-                    <span className="cp-source">{item.caption || workKindLabel(item.workKind)}</span>
+                    <span className="caption-clamp">{item.caption || item.title}</span>
+                    {workKindLabel(item.workKind) ? <span className="cp-source">{workKindLabel(item.workKind)}</span> : null}
                   </figcaption>
                 </figure>
               ))}
@@ -373,8 +404,8 @@ export default function ProfilePage({
                     )}
                   </button>
                   <figcaption>
-                    {item.title}
-                    <span className="cp-source">{workKindLabel(item.workKind)}</span>
+                    <span className="caption-clamp">{item.caption || item.title}</span>
+                    {workKindLabel(item.workKind) ? <span className="cp-source">{workKindLabel(item.workKind)}</span> : null}
                   </figcaption>
                 </figure>
               ))}
@@ -561,6 +592,19 @@ export default function ProfilePage({
       </Sheet>
     </div>
   );
+}
+
+function statusLabel(profile: CreatorProfile): string {
+  if (profile.status === "unpublished") return "Draft";
+  if (profile.status === "published" && profile.hasUnpublishedChanges) return "Unpublished changes";
+  if (profile.status === "published") return "Published";
+  return "Draft";
+}
+
+function publishLabel(profile: CreatorProfile): string {
+  if (profile.status === "published" && !profile.hasUnpublishedChanges) return "Published";
+  if (profile.status === "published") return "Update";
+  return "Publish";
 }
 
 function ReelVideo({ item }: { item: PortfolioItem }) {

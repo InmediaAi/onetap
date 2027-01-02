@@ -253,7 +253,16 @@ textarea.paste { min-height: 92px; resize: vertical; }
   color: var(--mute);
   font-size: 13px;
 }
-.header-auth { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px 12px; align-items: center; }
+.header-auth { display: flex; flex-wrap: nowrap; justify-content: flex-end; gap: 8px 12px; align-items: center; }
+.header-menu-btn { display: none; }
+.account-menu { display: grid; gap: 4px; padding: 8px 0 16px; }
+.account-menu a, .account-menu button { display: flex; align-items: center; min-height: 48px; background: none; border: 0; border-bottom: 1px solid #e6e6e6; text-align: left; font: inherit; }
+@media (max-width: 760px) {
+  .header-auth-wide { display: none; }
+  .header-menu-btn { display: inline-flex; }
+  .header-inner, .cp-nav-inner { overflow: hidden; }
+  html, body { overflow-x: hidden; }
+}
 .header-auth-slot { display: inline-block; width: 72px; min-height: 44px; }
 .pro {
   border: 1px solid var(--line);

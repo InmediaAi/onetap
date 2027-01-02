@@ -52,8 +52,8 @@ assert(showcaseSrcs.length > 0, "Showcase should list this account's public medi
 assert(showcaseSrcs.every((src) => src.includes("/e2e/")), "Showcase media must come from the pasted account");
 assert(!showcaseSrcs.some((src) => src.includes("/demo/")), "Showcase must not include demo media");
 const showcaseCopy = await owner.locator("body").innerText();
-assert(showcaseCopy.includes("Reels 6 of 6"), "The best 6 reels should be preselected");
-assert(showcaseCopy.includes("Photos 8 of 9"), "Text-heavy stills should stay unselected");
+assert(showcaseCopy.includes("Reels 6 selected of 7"), "The best 6 reels should be preselected and every reel should be listed");
+assert(showcaseCopy.includes("Photos 8 selected of 9"), "Text-heavy stills should stay unselected and every photo should be listed");
 await shot(owner, "05_onboarding_showcase");
 
 await owner.getByRole("button", { name: "Continue" }).click();
@@ -76,8 +76,7 @@ await owner.waitForURL("**edit=1**", { timeout: 20000 });
 await owner.locator(".cp-hero-photo img").waitFor({ timeout: 10000 });
 await shot(owner, "08_edit_mode");
 const editText = await owner.locator("body").innerText();
-assert(await owner.getByRole("link", { name: "My page", exact: true }).count() > 0, "Owner header should show My page");
-assert(await owner.getByRole("link", { name: "Edit", exact: true }).count() > 0, "Owner header should show Edit");
+assert(await owner.getByRole("button", { name: "Menu" }).count() > 0, "Owner header should show Menu on mobile");
 assert(editText.includes("Edit") || editText.includes("Preview"), "Owner edit mode should be obvious");
 assert(!editText.includes("Audience"), "Audience section should be gone");
 assert(!/\bStats\b/.test(editText), "Stats section should be gone");
@@ -134,14 +133,23 @@ await shot(visitor, "13_enquiry");
 
 await owner.goto(`${base}/dashboard`, { waitUntil: "networkidle" });
 await owner.getByText("Atelier House").waitFor({ timeout: 15000 });
+await owner.getByRole("button", { name: "Unpublish" }).click();
+await owner.getByText("Draft").waitFor({ timeout: 10000 });
+await visitor.goto(`${base}${slugPath}`, { waitUntil: "networkidle" });
+assert((await visitor.locator("body").innerText()).includes("This page is private"), "An unpublished page should be private to visitors");
+await owner.getByRole("button", { name: "Publish" }).click();
+await owner.getByText("Published").waitFor({ timeout: 10000 });
 assert((await owner.locator("body").innerText()).includes("1 enquiry"), "Dashboard should say 1 enquiry");
-assert(await owner.getByRole("link", { name: "Dashboard" }).count() > 0, "Signed-in header should link to the dashboard");
+assert(await owner.getByRole("button", { name: "Menu" }).count() > 0, "Signed-in header should show Menu on mobile");
 await shot(owner, "14_dashboard");
 
 await owner.goto(`${base}/`, { waitUntil: "networkidle" });
 await owner.getByRole("link", { name: "Edit my page" }).waitFor({ timeout: 10000 });
+await owner.getByRole("button", { name: "Menu" }).waitFor();
+await owner.getByRole("button", { name: "Menu" }).click();
 await owner.getByRole("link", { name: "My page", exact: true }).waitFor();
 await owner.getByRole("button", { name: "Log out" }).waitFor();
+await owner.getByRole("button", { name: "Close" }).click();
 await shot(owner, "15_landing_signed_in");
 
 await visitor.goto(`${base}/mira-solenne`, { waitUntil: "networkidle" });

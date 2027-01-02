@@ -54,6 +54,11 @@ export async function localGetOwner(userId: string): Promise<CreatorProfile | nu
   return data.profiles.find((profile) => profile.userId === userId) ?? null;
 }
 
+export async function localSlugStatus(slug: string): Promise<string | null> {
+  const data = await load();
+  return data.profiles.find((profile) => profile.slug === slug)?.status || null;
+}
+
 export async function localGetPublic(slug: string): Promise<CreatorProfile | null> {
   const data = await load();
   const current = data.redirects[slug] || slug;

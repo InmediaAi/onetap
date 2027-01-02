@@ -35,13 +35,13 @@ function dedupe(items: Suggestion[]): Suggestion[] {
 export function autoPickShowcase(items: Suggestion[], followers?: number): { reels: Suggestion[]; photos: Suggestion[] } {
   const ranked = rankSuggestions(dedupe(items), followers);
   return {
-    reels: ranked.filter((item) => isReelType(item.mediaType)).slice(0, 6),
-    photos: ranked.filter((item) => isPhotoType(item.mediaType) && !looksTextHeavy(item)).slice(0, 9),
+    reels: ranked.filter((item) => isReelType(item.mediaType, item.permalink)).slice(0, 6),
+    photos: ranked.filter((item) => isPhotoType(item.mediaType, item.permalink) && !looksTextHeavy(item)).slice(0, 9),
   };
 }
 
 export function suggestionToPortfolio(item: Suggestion, mediaUrl: string, posterUrl?: string): PortfolioItem {
-  const video = isReelType(item.mediaType);
+  const video = isReelType(item.mediaType, item.permalink);
   return {
     id: crypto.randomUUID(),
     mediaType: video ? "video" : "image",
@@ -50,7 +50,6 @@ export function suggestionToPortfolio(item: Suggestion, mediaUrl: string, poster
     title: item.caption.slice(0, 80) || (video ? "Reel" : "Still"),
     caption: item.caption,
     tags: video ? ["ugc"] : ["lookbook"],
-    workKind: "sample",
     sourceNote: item.source,
     permalink: item.permalink,
     instagramMediaId: item.id.startsWith("ig-") ? undefined : item.id,

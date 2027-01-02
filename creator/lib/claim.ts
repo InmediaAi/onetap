@@ -31,7 +31,7 @@ async function copyProfileMedia(userId: string, profile: CreatorProfile): Promis
   const suggestions = [];
   for (const item of profile.suggestions || []) {
     const source = item.mediaUrl || item.thumbnailUrl || "";
-    const video = isReelType(item.mediaType);
+    const video = isReelType(item.mediaType, item.permalink);
     const copied = source ? await copyRemoteMedia(userId, source, video ? "video" : "image") : { url: source, copied: false };
     let thumbnailUrl = item.thumbnailUrl;
     if (item.thumbnailUrl && item.thumbnailUrl !== source) {

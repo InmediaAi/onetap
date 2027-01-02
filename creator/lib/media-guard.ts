@@ -18,13 +18,23 @@ function keepSuggestion(item: Suggestion, allowDemo: boolean): boolean {
 }
 
 /** Demo stills and reels stay on demo pages. A real creator never inherits them. */
+function repairImported(item: PortfolioItem): PortfolioItem {
+  const imported =
+    /instagram/i.test(item.sourceNote || "") ||
+    Boolean(item.permalink) ||
+    Boolean(item.instagramMediaId) ||
+    (item.tags || []).some((tag) => tag === "lookbook" || tag === "ugc");
+  if (imported && item.workKind === "sample") return { ...item, workKind: undefined };
+  return item;
+}
+
 export function ownMediaOnly(profile: CreatorProfile): CreatorProfile {
   if (profile.isDemo) return profile;
   return {
     ...profile,
     photoUrl: isDemoAsset(profile.photoUrl) ? undefined : profile.photoUrl,
-    photos: (profile.photos || []).filter((item) => keepItem(item, false)),
-    videos: (profile.videos || []).filter((item) => keepItem(item, false)),
+    photos: (profile.photos || []).filter((item) => keepItem(item, false)).map(repairImported),
+    videos: (profile.videos || []).filter((item) => keepItem(item, false)).map(repairImported),
     suggestions: (profile.suggestions || []).filter((item) => keepSuggestion(item, false)),
     caseStudies: (profile.caseStudies || []).map((item) =>
       isDemoAsset(item.imageUrl) ? { ...item, imageUrl: undefined } : item,

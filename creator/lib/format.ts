@@ -124,7 +124,7 @@ export function formatDuration(seconds?: number): string {
 
 export function lookbookPhotos(profile: CreatorProfile): PortfolioItem[] {
   return profile.photos.filter(
-    (item) => item.visible !== false && item.workKind !== "gifted" && item.workKind !== "sample",
+    (item) => item.visible !== false && item.workKind !== "gifted",
   );
 }
 
@@ -337,12 +337,15 @@ export function engagementScore(
   return total;
 }
 
-export function isReelType(mediaType?: string): boolean {
+export function isReelType(mediaType?: string, permalink?: string, productType?: string): boolean {
   const value = String(mediaType || "").toUpperCase();
-  return value === "VIDEO" || value === "REELS" || value === "VIDEO/REELS" || value === "video";
+  const product = String(productType || "").toUpperCase();
+  if (product === "REELS" || value === "VIDEO" || value === "REELS" || value === "VIDEO/REELS") return true;
+  return /instagram\.com\/reel\//i.test(permalink || "");
 }
 
-export function isPhotoType(mediaType?: string): boolean {
+export function isPhotoType(mediaType?: string, permalink?: string, productType?: string): boolean {
+  if (isReelType(mediaType, permalink, productType)) return false;
   const value = String(mediaType || "").toUpperCase();
-  return value === "IMAGE" || value === "CAROUSEL" || value === "CAROUSEL_ALBUM" || value === "image";
+  return value === "IMAGE" || value === "CAROUSEL" || value === "CAROUSEL_ALBUM" || value === "image" || !value;
 }

@@ -101,7 +101,7 @@ export default function DashboardClient() {
           <div>
             <h1 style={{ fontSize: 32, marginBottom: 6 }}>{profile.displayName || "Your page"}</h1>
             <p className="dash-url">{publicUrl || "Publish to get a public link."}</p>
-            <p className="source">{views} {views === 1 ? "view" : "views"} · {enquiries.length} {enquiries.length === 1 ? "enquiry" : "enquiries"}</p>
+            <p className="source">{profile.status === "published" ? "Published" : profile.status === "unpublished" ? "Draft" : "Draft"} · {views} {views === 1 ? "view" : "views"} · {enquiries.length} {enquiries.length === 1 ? "enquiry" : "enquiries"}</p>
           </div>
         </div>
         <a className="btn dash-edit" href={`/${profile.slug}?edit=1`}>Edit profile</a>
@@ -118,6 +118,31 @@ export default function DashboardClient() {
           >
             Copy link
           </button>
+          {profile.status === "published" ? (
+            <button
+              className="btn-ghost"
+              type="button"
+              onClick={async () => {
+                const res = await fetch("/api/me/unpublish", { method: "POST" });
+                const data = await res.json();
+                if (res.ok) setProfile(data.profile);
+              }}
+            >
+              Unpublish
+            </button>
+          ) : (
+            <button
+              className="btn-ghost"
+              type="button"
+              onClick={async () => {
+                const res = await fetch("/api/me/publish", { method: "POST" });
+                const data = await res.json();
+                if (res.ok) setProfile(data.profile);
+              }}
+            >
+              Publish
+            </button>
+          )}
           <button
             className="btn-ghost"
             type="button"

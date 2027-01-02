@@ -3,7 +3,7 @@
 import { detectLinkPlatform, LINK_LABELS, normalizeHttpsUrl } from "@/lib/links";
 import { MAX_PROFILE_LINKS, type LinkPlatform, type SocialLink } from "@/lib/types";
 
-const PLATFORMS = Object.keys(LINK_LABELS) as LinkPlatform[];
+const PLATFORMS = (Object.keys(LINK_LABELS) as LinkPlatform[]).filter((platform) => platform !== "other");
 
 export default function LinkEditor({
   links,

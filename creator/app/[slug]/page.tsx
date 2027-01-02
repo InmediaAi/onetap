@@ -4,7 +4,7 @@ import ProfilePage from "@/components/profile/ProfilePage";
 import { getSessionUser } from "@/lib/auth";
 import { headers } from "next/headers";
 import { fallbackOrigin, originFromHost } from "@/lib/origin";
-import { getOwnerProfile, getPublicProfile, recordView } from "@/lib/store";
+import { getOwnerProfile, getPublicProfile, profileIsPrivate, recordView } from "@/lib/store";
 import "../profile.css";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -39,7 +39,17 @@ export default async function PublicPage({
   const isOwner = Boolean(owner && owner.slug === slug);
 
   const profile = isOwner && owner ? owner : result.profile;
-  if (!profile) notFound();
+  if (!profile) {
+    if (await profileIsPrivate(slug)) {
+      return (
+        <main className="wrap" style={{ padding: "64px 20px" }}>
+          <h1>This page is private</h1>
+          <p className="source">The creator has hidden this page.</p>
+        </main>
+      );
+    }
+    notFound();
+  }
   if (!profile.isDemo && profile.status === "published") await recordView(profile.slug, src);
 
   const headerStore = await headers();

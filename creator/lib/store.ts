@@ -8,11 +8,12 @@ import {
   dbListEnquiries,
   dbListPublic,
   dbPublishOwner,
+  dbSaveOwner,
+  dbSlugStatus,
   dbSlugTaken,
   dbRecordView,
   dbRedirect,
   dbSaveDraft,
-  dbSaveOwner,
   dbSchemaReady,
   dbUpdateEnquiry,
   dbViewCount,
@@ -45,6 +46,12 @@ import { withStoredFlags } from "./profile-flags";
 async function useDatabase(): Promise<boolean> {
   if (!isSupabaseConfigured()) return false;
   return dbSchemaReady();
+}
+
+export async function profileIsPrivate(slug: string): Promise<boolean> {
+  if (await useDatabase()) return (await dbSlugStatus(slug)) === "unpublished";
+  const { localSlugStatus } = await import("./local-store");
+  return (await localSlugStatus(slug)) === "unpublished";
 }
 
 export async function getPublicProfile(slug: string): Promise<{ profile: CreatorProfile | null; redirectTo?: string }> {
@@ -127,6 +134,14 @@ export async function saveOwnerDraft(userId: string, profile: CreatorProfile): P
     status: current?.status || next.status,
     publishedAt: current?.publishedAt ?? next.publishedAt,
   });
+}
+
+export async function unpublishOwnerProfile(userId: string): Promise<CreatorProfile> {
+  const profile = await getOwnerProfile(userId);
+  if (!profile) throw new Error("No profile yet.");
+  const next = { ...profile, status: "unpublished" as const, hasUnpublishedChanges: false };
+  if (await useDatabase()) return dbSaveOwner(userId, withStoredFlags(next));
+  return localSave(next);
 }
 
 export async function publishOwnerProfile(userId: string): Promise<CreatorProfile> {

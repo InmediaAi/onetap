@@ -3,6 +3,7 @@ import type { CreatorProfile } from "./types";
 type Visibility = CreatorProfile["sectionVisibility"] & {
   ratesHidden?: boolean;
   showcaseDone?: boolean;
+  unpublishedChanges?: boolean;
 };
 
 export function visibilityWithFlags(profile: CreatorProfile): CreatorProfile["sectionVisibility"] {
@@ -10,6 +11,7 @@ export function visibilityWithFlags(profile: CreatorProfile): CreatorProfile["se
     ...profile.sectionVisibility,
     ratesHidden: Boolean(profile.ratesHidden),
     showcaseDone: Boolean(profile.showcaseDone) || profile.status === "published",
+    unpublishedChanges: Boolean(profile.hasUnpublishedChanges),
   } as CreatorProfile["sectionVisibility"];
 }
 
@@ -18,6 +20,7 @@ export function flagsFromVisibility(raw: unknown, status?: string | null, showca
   return {
     ratesHidden: Boolean(ratesHidden || visibility?.ratesHidden),
     showcaseDone: Boolean(showcaseDone || visibility?.showcaseDone || status === "published"),
+    hasUnpublishedChanges: Boolean(visibility?.unpublishedChanges),
   };
 }
 
