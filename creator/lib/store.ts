@@ -8,6 +8,7 @@ import {
   dbListEnquiries,
   dbListPublic,
   dbPublishOwner,
+  dbSlugTaken,
   dbRecordView,
   dbRedirect,
   dbSaveDraft,
@@ -95,6 +96,12 @@ export async function getLandingCreators(): Promise<{
     return { creators: EXAMPLE_CREATORS, mode: "examples" };
   }
   return { creators: [], mode: "hidden" };
+}
+
+export async function slugAvailable(slug: string): Promise<boolean> {
+  if (await useDatabase()) return !(await dbSlugTaken(slug));
+  const { localSlugTaken } = await import("./local-store");
+  return !(await localSlugTaken(slug));
 }
 
 export async function getOwnerProfile(userId: string): Promise<CreatorProfile | null> {

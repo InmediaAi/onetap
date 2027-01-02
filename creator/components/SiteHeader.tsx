@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import HeaderAuth from "./HeaderAuth";
 
 export default function SiteHeader({
   right,
@@ -14,7 +15,7 @@ export default function SiteHeader({
           <Link className="wordmark" href="/">
             OneTap Atelier
           </Link>
-          <div>{right ?? <Link className="quiet" href="/login">Log in</Link>}</div>
+          <div>{right ?? <HeaderAuth />}</div>
         </div>
       </header>
     </>

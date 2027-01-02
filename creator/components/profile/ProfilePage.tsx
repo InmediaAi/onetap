@@ -33,15 +33,17 @@ export default function ProfilePage({
   initial,
   source,
   isOwner = false,
+  startEditing = false,
   shareBase,
 }: {
   initial: CreatorProfile;
   source?: string;
   isOwner?: boolean;
+  startEditing?: boolean;
   shareBase: string;
 }) {
   const [profile, setProfile] = useState(initial);
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(startEditing);
   const [saved, setSaved] = useState("");
   const [error, setError] = useState("");
   const [shareOpen, setShareOpen] = useState(false);
@@ -193,7 +195,7 @@ export default function ProfilePage({
           <div style={{ display: "flex", gap: 8, position: "relative" }}>
             {isOwner ? (
               <button className="cp-edit" type="button" onClick={() => setEditing((value) => !value)}>
-                {editing ? "Done" : "Edit page"}
+                {editing ? "Preview" : "Edit profile"}
               </button>
             ) : null}
             <button className="cp-share" type="button" onClick={() => setShareOpen((value) => !value)}>
@@ -204,26 +206,40 @@ export default function ProfilePage({
         {shareOpen ? <ShareSheet url={shareUrl} title={profile.displayName} onClose={() => { setShareOpen(false); setLiveShare(false); }} /> : null}
       </header>
 
-      {isOwner && editing ? (
+      {isOwner ? (
         <div className="cp-ownerbar">
-          <span>{saved || "Editing · drafts autosave"}</span>
-          <button className="cp-ghost" type="button" onClick={() => void publish()}>Publish changes</button>
-          {profile.sectionOrder.map((key, index) => (
-            <button
-              key={key}
-              className="cp-ghost"
-              type="button"
-              onClick={() => {
-                const order = [...profile.sectionOrder];
-                const swap = index === 0 ? 1 : index - 1;
-                [order[index], order[swap]] = [order[swap], order[index]];
-                patch({ sectionOrder: order });
-              }}
-            >
-              {profile.sectionVisibility[key] === false ? "Show" : "Hide"} {key}
-            </button>
-          ))}
+          <span>{editing ? saved || "Editing · drafts autosave" : "This is your page"}</span>
+          <button className="cp-ghost" type="button" onClick={() => setEditing((value) => !value)}>{editing ? "Preview" : "Edit profile"}</button>
+          <a className="cp-ghost" href="/dashboard">Dashboard</a>
+          <button className="cp-ghost" type="button" onClick={() => setShareOpen(true)}>Share</button>
+          <button className="cp-ghost" type="button" onClick={() => void publish()}>{profile.status === "published" ? "Publish changes" : "Publish"}</button>
+          {editing
+            ? profile.sectionOrder.map((key, index) => (
+                <button
+                  key={key}
+                  className="cp-ghost"
+                  type="button"
+                  onClick={() => {
+                    const order = [...profile.sectionOrder];
+                    const swap = index === 0 ? 1 : index - 1;
+                    [order[index], order[swap]] = [order[swap], order[index]];
+                    patch({ sectionOrder: order });
+                  }}
+                >
+                  {profile.sectionVisibility[key] === false ? "Show" : "Hide"} {key}
+                </button>
+              ))
+            : null}
         </div>
+      ) : null}
+
+      {isOwner ? (
+        <nav className="cp-dock" aria-label="Owner actions">
+          <button type="button" onClick={() => setEditing((value) => !value)}>{editing ? "Preview" : "Edit"}</button>
+          <a href="/dashboard">Home</a>
+          <button type="button" onClick={() => setShareOpen(true)}>Share</button>
+          <button type="button" onClick={() => void publish()}>Publish</button>
+        </nav>
       ) : null}
 
       {liveShare ? <div className="cp-banner">Your page is live — Share</div> : null}
@@ -271,9 +287,9 @@ export default function ProfilePage({
           {profile.photoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img className="cp-portrait" src={profile.photoUrl} alt={profile.displayName} />
-          ) : (
-            <div className="cp-portrait" />
-          )}
+          ) : editing ? (
+            <div className="cp-portrait cp-portrait-empty">Add a profile photo in the fields on the left.</div>
+          ) : null}
         </section>
 
         {stats.length ? (
@@ -753,7 +769,21 @@ function MediaEditor({
             <option value="gifted">Gifted</option>
             <option value="sample">Sample work</option>
           </select>
-          <button type="button" onClick={() => onChange(items.filter((_, i) => i !== index))}>Remove</button>
+          <div className="cp-link-edit-actions">
+            <button type="button" onClick={() => {
+              if (index === 0) return;
+              const next = [...items];
+              [next[index - 1], next[index]] = [next[index], next[index - 1]];
+              onChange(next);
+            }}>Up</button>
+            <button type="button" onClick={() => {
+              if (index === items.length - 1) return;
+              const next = [...items];
+              [next[index + 1], next[index]] = [next[index], next[index + 1]];
+              onChange(next);
+            }}>Down</button>
+            <button type="button" onClick={() => onChange(items.filter((_, i) => i !== index))}>Remove</button>
+          </div>
         </div>
       ))}
     </div>

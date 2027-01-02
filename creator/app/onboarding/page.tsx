@@ -6,9 +6,9 @@ import "../profile.css";
 
 export default async function OnboardingPage() {
   const user = await getSessionUser();
-  if (!user) redirect("/login");
+  if (!user) redirect("/?auth=login");
   const profile = await getOwnerProfile(user.id);
-  if (!profile) redirect("/editor");
+  if (!profile) redirect("/");
   if (profile.showcaseDone) redirect(`/${profile.slug}?edit=1`);
   return <ShowcasePicker initial={profile} />;
 }

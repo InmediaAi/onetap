@@ -60,6 +60,15 @@ export async function dbListPublic(limit = 12): Promise<
   })).filter((row) => row.slug);
 }
 
+export async function dbSlugTaken(slug: string): Promise<boolean> {
+  const client = createServiceClient() || createAnonSchemaClient();
+  if (!client) return false;
+  const { data } = await client.from("profiles").select("id").eq("slug", slug).maybeSingle();
+  if (data) return true;
+  const redirect = await dbRedirect(slug);
+  return Boolean(redirect);
+}
+
 export async function dbRedirect(slug: string): Promise<string | null> {
   const client = createAnonSchemaClient() || createServiceClient();
   if (!client) return null;

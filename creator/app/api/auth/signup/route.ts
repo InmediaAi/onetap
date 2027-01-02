@@ -5,6 +5,7 @@ import { claimDraft } from "@/lib/claim";
 import { encodeLocalSession, LOCAL_COOKIE, localPreviewEnabled } from "@/lib/auth";
 import { localCreateUser } from "@/lib/local-store";
 import { sessionCookieOptions } from "@/lib/supabase/cookie";
+import { authCallbackUrl, requestOrigin } from "@/lib/redirect";
 
 export async function POST(req: Request) {
   const body = (await req.json().catch(() => null)) as { email?: string; password?: string; text?: string } | null;
@@ -29,11 +30,11 @@ export async function POST(req: Request) {
         },
       },
     });
-    const origin = new URL(req.url).origin;
+    const origin = requestOrigin(req);
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
-      options: { emailRedirectTo: `${origin}/auth/callback?next=/editor` },
+      options: { emailRedirectTo: authCallbackUrl(origin, "/onboarding") },
     });
     if (error) return NextResponse.json({ error: error.message }, { status: 400 });
     if (data.user?.id && data.session) {
@@ -44,9 +45,9 @@ export async function POST(req: Request) {
       }
     }
     const res = NextResponse.json({
-      next: data.session ? "/onboarding" : "/login",
+      next: data.session ? "/onboarding" : null,
       needsConfirmation: !data.session,
-      message: data.session ? undefined : "Check your email to confirm the account, then log in to finish the profile.",
+      message: data.session ? undefined : "Check your email to confirm the account. The link returns to this creator site.",
     });
     for (const { name, value, options } of pending) res.cookies.set(name, value, sessionCookieOptions(options));
     if (text) {

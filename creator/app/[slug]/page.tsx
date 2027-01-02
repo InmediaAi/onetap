@@ -29,7 +29,7 @@ export default async function PublicPage({
   searchParams: Promise<{ src?: string; edit?: string }>;
 }) {
   const { slug } = await params;
-  const { src } = await searchParams;
+  const { src, edit } = await searchParams;
   const result = await getPublicProfile(slug);
   if (result.redirectTo) redirect(`/${result.redirectTo}${src ? `?src=${encodeURIComponent(src)}` : ""}`);
 
@@ -41,5 +41,5 @@ export default async function PublicPage({
   if (!profile) notFound();
   if (!profile.isDemo && profile.status === "published") await recordView(profile.slug, src);
 
-  return <ProfilePage initial={profile} source={src} isOwner={isOwner} shareBase={siteUrl()} />;
+  return <ProfilePage initial={profile} source={src} isOwner={isOwner} startEditing={isOwner && edit === "1"} shareBase={siteUrl()} />;
 }

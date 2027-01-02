@@ -37,7 +37,9 @@ export async function POST(req: Request) {
         console.error("claim after login failed", err instanceof Error ? err.message : "claim failed");
       }
     }
-    const res = NextResponse.json({ next: links ? "/editor" : "/dashboard" });
+    const profile = data.user?.id ? await getOwnerProfile(data.user.id) : null;
+    const next = !profile ? "/onboarding" : !profile.showcaseDone ? "/onboarding" : "/dashboard";
+    const res = NextResponse.json({ next });
     for (const { name, value, options } of pending) res.cookies.set(name, value, sessionCookieOptions(options));
     return res;
   }
@@ -47,7 +49,9 @@ export async function POST(req: Request) {
   if (!user || user.password !== password) {
     return NextResponse.json({ error: "Email or password is incorrect." }, { status: 400 });
   }
-  const res = NextResponse.json({ next: "/dashboard" });
+  const profile = await getOwnerProfile(user.id);
+  const next = !profile || !profile.showcaseDone ? "/onboarding" : "/dashboard";
+  const res = NextResponse.json({ next });
   res.cookies.set(LOCAL_COOKIE, encodeLocalSession({ id: user.id, email: user.email }), {
     httpOnly: true,
     sameSite: "lax",

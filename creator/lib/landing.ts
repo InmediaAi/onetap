@@ -6,7 +6,7 @@ export const LANDING_POSTER =
 
 export const MIN_LIVE_CREATORS = 4;
 
-export const DEMO_SLUGS = new Set(["storm", "giovana-schmitz"]);
+export const DEMO_SLUGS = new Set(["storm", "giovana-schmitz", "mira-solenne"]);
 
 export interface LandingCreator {
   slug: string;

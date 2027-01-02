@@ -1,4 +1,3 @@
-import Link from "next/link";
 import LandingClient from "@/components/LandingClient";
 import SiteHeader from "@/components/SiteHeader";
 import { getLandingCreators } from "@/lib/store";
@@ -20,7 +19,7 @@ export default async function HomePage() {
       </main>
       <footer className="footer">
         <div className="wrap">
-          OneTap Atelier. <Link href="/login">Log in</Link>
+          OneTap Atelier. Sign in from the header to edit your page.
         </div>
       </footer>
     </>

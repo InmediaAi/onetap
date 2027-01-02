@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { createBrowserSupabase } from "@/lib/supabase/client";
+import AuthSheet from "@/components/AuthSheet";
 import {
   HANDLE_CHIPS,
   LANDING_POSTER,
@@ -167,12 +167,24 @@ export default function LandingClient({
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [lookup, setLookup] = useState<Lookup | null>(null);
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [claimError, setClaimError] = useState("");
-  const [claiming, setClaiming] = useState(false);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [authMode, setAuthMode] = useState<"signup" | "login">("signup");
+  const [sessionNext, setSessionNext] = useState<string | null>(null);
   const previewRef = useRef<HTMLElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+
+  useEffect(() => {
+    void fetch("/api/me/session")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data?.user) setSessionNext(data.next || "/dashboard");
+      })
+      .catch(() => undefined);
+    if (new URLSearchParams(window.location.search).get("auth") === "login") {
+      setAuthMode("login");
+      setAuthOpen(true);
+    }
+  }, []);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -218,46 +230,6 @@ export default function LandingClient({
     } finally {
       setLoading(false);
     }
-  }
-
-  async function claim(event: React.FormEvent) {
-    event.preventDefault();
-    setClaimError("");
-    setClaiming(true);
-    try {
-      const res = await fetch("/api/auth/signup", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password, text }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setClaimError(data.error || "Could not sign up.");
-        return;
-      }
-      if (data.needsConfirmation) {
-        setClaimError(data.message || "Check your email to confirm the account, then log in.");
-        return;
-      }
-      window.location.href = data.next || "/editor";
-    } catch {
-      setClaimError("Could not sign up.");
-    } finally {
-      setClaiming(false);
-    }
-  }
-
-  async function oauth(provider: "google" | "apple") {
-    const sb = createBrowserSupabase();
-    if (!sb) {
-      setClaimError("Sign-in needs the shared Supabase project.");
-      return;
-    }
-    sessionStorage.setItem("cp_claim_links", text);
-    await sb.auth.signInWithOAuth({
-      provider,
-      options: { redirectTo: `${window.location.origin}/auth/callback?next=/editor` },
-    });
   }
 
   return (
@@ -356,42 +328,31 @@ export default function LandingClient({
               : "Public lookup fills what it can. You add the rest. No social password is asked."}
           </p>
 
-          <form onSubmit={claim} style={{ marginTop: 18 }}>
+          <div className="claim-panel">
             <p className="micro">Claim this profile</p>
-            <label className="micro" htmlFor="email">
-              Email
-            </label>
-            <input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-            <label className="micro" htmlFor="password">
-              Password
-            </label>
-            <input
-              id="password"
-              type="password"
-              autoComplete="new-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              minLength={8}
-            />
-            <p className="source">
-              {authConfigured
-                ? "Use the same email as onetapatelier.com. No social password is asked."
-                : "Supabase is not configured in this preview, so the claim is stored locally. No verification email is sent."}
-            </p>
-            <div className="field-error">{claimError}</div>
-            <div className="actions">
-              <button className="btn" type="submit" disabled={claiming}>
-                Sign up and finish the profile
-              </button>
-              <button className="btn-ghost" type="button" onClick={() => oauth("google")}>
-                Continue with Google
-              </button>
-              <button className="btn-ghost" type="button" onClick={() => oauth("apple")}>
-                Continue with Apple
-              </button>
-            </div>
-          </form>
+            {sessionNext ? (
+              <>
+                <p>You are already signed in. Continue to finish this page.</p>
+                <a className="btn" href={sessionNext}>Continue</a>
+              </>
+            ) : (
+              <>
+                <p className="source">
+                  {authConfigured
+                    ? "Sign up or log in here. You stay on this creator site. No social password is asked."
+                    : "Supabase is not configured in this preview, so the claim is stored locally. No verification email is sent."}
+                </p>
+                <div className="actions">
+                  <button className="btn" type="button" onClick={() => { setAuthMode("signup"); setAuthOpen(true); }}>
+                    Sign up and finish the profile
+                  </button>
+                  <button className="btn-ghost" type="button" onClick={() => { setAuthMode("login"); setAuthOpen(true); }}>
+                    Log in
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
         </section>
       ) : null}
 
@@ -525,14 +486,17 @@ export default function LandingClient({
                   <h3 className="creator-name">{creator.name}</h3>
                 </>
               );
-              return creator.example ? (
+              const href = creator.slug === "mira-solenne" || creator.slug === "storm" || creator.slug === "giovana-schmitz" || !creator.example
+                ? `/${creator.slug}`
+                : "";
+              return href ? (
+                <Link className="creator-card" href={href} key={creator.slug}>
+                  {inner}
+                </Link>
+              ) : (
                 <article className="creator-card" key={creator.slug}>
                   {inner}
                 </article>
-              ) : (
-                <Link className="creator-card" href={`/${creator.slug}`} key={creator.slug}>
-                  {inner}
-                </Link>
               );
             })}
           </div>
@@ -589,6 +553,14 @@ export default function LandingClient({
           <p className="hero-micro">Free · 2 minutes · No Instagram password</p>
         </div>
       </section>
+      <AuthSheet
+        open={authOpen}
+        mode={authMode}
+        claimText={text}
+        nextPath="/onboarding"
+        onClose={() => setAuthOpen(false)}
+        onMode={setAuthMode}
+      />
     </>
   );
 }
