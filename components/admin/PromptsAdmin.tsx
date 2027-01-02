@@ -1,5 +1,7 @@
 "use client";
 
+import { adminFetch } from "@/lib/admin/client";
+
 import { useCallback, useEffect, useState } from "react";
 import { useToast } from "@/components/admin/Toast";
 
@@ -16,7 +18,7 @@ interface PromptRow {
   updated_at: string | null;
 }
 
-export default function PromptsAdmin({ password }: { password: string }) {
+export default function PromptsAdmin() {
   const toast = useToast();
   const [prompts, setPrompts] = useState<PromptRow[]>([]);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
@@ -24,9 +26,7 @@ export default function PromptsAdmin({ password }: { password: string }) {
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch("/api/admin/prompts", {
-        headers: { "x-admin-password": password },
-      });
+      const res = await adminFetch("/api/admin/prompts");
       if (!res.ok) return;
       const d = await res.json();
       const rows: PromptRow[] = d.prompts ?? [];
@@ -35,7 +35,7 @@ export default function PromptsAdmin({ password }: { password: string }) {
     } catch {
       /* ignore */
     }
-  }, [password]);
+  }, []);
 
   useEffect(() => {
     load();
@@ -44,10 +44,10 @@ export default function PromptsAdmin({ password }: { password: string }) {
   async function save(id: string) {
     setBusyId(id);
     try {
-      const res = await fetch("/api/admin/prompts", {
+      const res = await adminFetch("/api/admin/prompts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password, id, content: drafts[id] ?? "" }),
+        body: JSON.stringify({ id, content: drafts[id] ?? "" }),
       });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) {

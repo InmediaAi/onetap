@@ -1,5 +1,7 @@
 "use client";
 
+import { adminFetch } from "@/lib/admin/client";
+
 import { useCallback, useEffect, useState } from "react";
 import { useToast } from "@/components/admin/Toast";
 
@@ -8,21 +10,19 @@ import { useToast } from "@/components/admin/Toast";
  * screen. One public image URL per line. Stored in onboarding_reels (singleton).
  * Empty = the wall falls back to curated catalog piece images.
  */
-export default function OnboardingReelsAdmin({ password }: { password: string }) {
+export default function OnboardingReelsAdmin() {
   const toast = useToast();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch("/api/admin/onboarding-reels", {
-        headers: { "x-admin-password": password },
-      });
+      const res = await adminFetch("/api/admin/onboarding-reels");
       if (res.ok) setText(((await res.json()).urls ?? []).join("\n"));
     } catch {
       /* ignore */
     }
-  }, [password]);
+  }, []);
 
   useEffect(() => {
     void load();
@@ -35,10 +35,10 @@ export default function OnboardingReelsAdmin({ password }: { password: string })
       .map((s) => s.trim())
       .filter(Boolean);
     try {
-      const res = await fetch("/api/admin/onboarding-reels", {
+      const res = await adminFetch("/api/admin/onboarding-reels", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password, urls }),
+        body: JSON.stringify({ urls }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data?.error || "Could not save.");

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/ssr-server";
+import { createServiceClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
 
@@ -31,8 +32,11 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ ok: false });
   }
 
-  // First-touch: only set when not already attributed.
-  await sb
+  // First-touch: only set when not already attributed. Attribution columns are
+  // not client-writable after the profile column-grant migration.
+  const svc = createServiceClient();
+  if (!svc) return NextResponse.json({ ok: false });
+  await svc
     .from("profiles")
     .update(patch)
     .eq("user_id", user.id)

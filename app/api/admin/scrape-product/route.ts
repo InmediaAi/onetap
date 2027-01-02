@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { checkAdmin } from "@/lib/admin/auth";
+import { requireAdmin } from "@/lib/admin/auth";
 import { fetchPage } from "@/lib/admin/fetchPage";
 import { extractProduct } from "@/lib/admin/extract";
 import { enforceRateLimit, LIMITS } from "@/lib/security/rateLimit";
@@ -15,10 +15,10 @@ export const maxDuration = 30;
  */
 export async function POST(req: Request) {
   try {
-    const { password, url } = await req.json();
-    if (!checkAdmin(password)) {
+    if (!(await requireAdmin(req))) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+    const { url } = await req.json();
     if (!url || typeof url !== "string") {
       return NextResponse.json({ error: "url is required" }, { status: 400 });
     }

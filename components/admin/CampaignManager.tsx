@@ -1,5 +1,7 @@
 "use client";
 
+import { adminFetch } from "@/lib/admin/client";
+
 import { useCallback, useEffect, useState } from "react";
 import { useToast } from "@/components/admin/Toast";
 
@@ -17,7 +19,7 @@ interface Jersey { id: string; country: string; kit: string; product_id: string 
 interface Moment { id: string; label: string; prompt: string; image_prompt: string | null; sort_order: number }
 interface JerseyProduct { id: string; brand: string; name: string; image_url: string }
 
-export default function CampaignManager({ password }: { password: string }) {
+export default function CampaignManager() {
   const toast = useToast();
   const [teams, setTeams] = useState<Team[]>([]);
   const [jerseys, setJerseys] = useState<Jersey[]>([]);
@@ -33,7 +35,7 @@ export default function CampaignManager({ password }: { password: string }) {
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch("/api/admin/campaigns", { headers: { "x-admin-password": password } });
+      const res = await adminFetch("/api/admin/campaigns");
       if (!res.ok) return;
       const d = await res.json();
       setTeams(d.teams ?? []);
@@ -43,7 +45,7 @@ export default function CampaignManager({ password }: { password: string }) {
     } catch {
       /* ignore */
     }
-  }, [password]);
+  }, []);
 
   useEffect(() => {
     load();
@@ -53,10 +55,10 @@ export default function CampaignManager({ password }: { password: string }) {
     setBusy(true);
     setStatus("");
     try {
-      const res = await fetch("/api/admin/campaigns", {
+      const res = await adminFetch("/api/admin/campaigns", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password, ...payload }),
+        body: JSON.stringify({ ...payload }),
       });
       const d = await res.json().catch(() => ({}));
       if (res.ok) {

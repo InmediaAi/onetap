@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { checkAdmin } from "@/lib/admin/auth";
+import { requireAdmin } from "@/lib/admin/auth";
 import { createServiceClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
@@ -8,7 +8,7 @@ const STATUSES = ["new", "contacted", "closed"] as const;
 
 /** GET - list partner enquiries (newest first). Password via header. */
 export async function GET(req: Request) {
-  if (!checkAdmin(req.headers.get("x-admin-password"))) {
+  if (!(await requireAdmin(req))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const db = createServiceClient();
@@ -25,7 +25,7 @@ export async function GET(req: Request) {
 /** PATCH - update a lead's status. Body: { password, id, status }. */
 export async function PATCH(req: Request) {
   const body = await req.json().catch(() => ({}));
-  if (!checkAdmin(body?.password)) {
+  if (!(await requireAdmin(req))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const id = typeof body?.id === "string" ? body.id : "";
@@ -43,7 +43,7 @@ export async function PATCH(req: Request) {
 /** DELETE - remove a lead. Body: { password, id }. */
 export async function DELETE(req: Request) {
   const body = await req.json().catch(() => ({}));
-  if (!checkAdmin(body?.password)) {
+  if (!(await requireAdmin(req))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const id = typeof body?.id === "string" ? body.id : "";

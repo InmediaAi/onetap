@@ -1,5 +1,7 @@
 "use client";
 
+import { adminFetch } from "@/lib/admin/client";
+
 import { useCallback, useEffect, useState } from "react";
 import { useToast } from "@/components/admin/Toast";
 
@@ -8,21 +10,19 @@ import { useToast } from "@/components/admin/Toast";
  * /reel landing. One public video URL per line. Stored in reel_showcase
  * (singleton) — separate from the Curator hero clips. Empty = the rail hides.
  */
-export default function ReelShowcaseAdmin({ password }: { password: string }) {
+export default function ReelShowcaseAdmin() {
   const toast = useToast();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch("/api/admin/reel-showcase", {
-        headers: { "x-admin-password": password },
-      });
+      const res = await adminFetch("/api/admin/reel-showcase");
       if (res.ok) setText(((await res.json()).urls ?? []).join("\n"));
     } catch {
       /* ignore */
     }
-  }, [password]);
+  }, []);
 
   useEffect(() => {
     void load();
@@ -35,10 +35,10 @@ export default function ReelShowcaseAdmin({ password }: { password: string }) {
       .map((s) => s.trim())
       .filter(Boolean);
     try {
-      const res = await fetch("/api/admin/reel-showcase", {
+      const res = await adminFetch("/api/admin/reel-showcase", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password, urls }),
+        body: JSON.stringify({ urls }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data?.error || "Could not save.");

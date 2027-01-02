@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { checkAdmin } from "@/lib/admin/auth";
+import { requireAdmin } from "@/lib/admin/auth";
 import { createServiceClient } from "@/lib/supabase/server";
 import { persistProductImages } from "@/lib/storage/productImages";
 import { bustFacetCache } from "@/lib/data/facetSource";
@@ -63,8 +63,7 @@ async function uniqueId(db: SupabaseClient, base: string): Promise<string> {
 
 /** GET - recently added products (admin list). Body-less; password via header. */
 export async function GET(req: Request) {
-  const password = req.headers.get("x-admin-password");
-  if (!checkAdmin(password)) {
+  if (!(await requireAdmin(req))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const db = createServiceClient();
@@ -81,7 +80,7 @@ export async function GET(req: Request) {
 /** DELETE - remove a piece. Body: { password, id }. */
 export async function DELETE(req: Request) {
   const body = await req.json().catch(() => ({}));
-  if (!checkAdmin(body?.password)) {
+  if (!(await requireAdmin(req))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const id = clean(body?.id, 200);
@@ -108,7 +107,7 @@ export async function DELETE(req: Request) {
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    if (!checkAdmin(body?.password)) {
+    if (!(await requireAdmin(req))) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
     const db = createServiceClient();

@@ -1,5 +1,7 @@
 "use client";
 
+import { adminFetch } from "@/lib/admin/client";
+
 import { useCallback, useEffect, useState } from "react";
 import { useToast } from "@/components/admin/Toast";
 
@@ -29,23 +31,21 @@ function parse(text: string): { name: string; image: string }[] {
     .slice(0, 8);
 }
 
-export default function HouseTilesAdmin({ password }: { password: string }) {
+export default function HouseTilesAdmin() {
   const toast = useToast();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch("/api/admin/home-config", {
-        headers: { "x-admin-password": password },
-      });
+      const res = await adminFetch("/api/admin/home-config");
       if (!res.ok) return;
       const d = await res.json();
       setText(toText((d.houseTiles ?? []) as HouseTile[]));
     } catch {
       /* ignore */
     }
-  }, [password]);
+  }, []);
 
   useEffect(() => {
     void load();
@@ -54,10 +54,10 @@ export default function HouseTilesAdmin({ password }: { password: string }) {
   async function save() {
     setBusy(true);
     try {
-      const res = await fetch("/api/admin/home-config", {
+      const res = await adminFetch("/api/admin/home-config", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password, kind: "houses", tiles: parse(text) }),
+        body: JSON.stringify({ kind: "houses", tiles: parse(text) }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data?.error || "Could not save.");
