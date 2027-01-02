@@ -6,6 +6,7 @@ import {
   dbGetPublic,
   dbInsertEnquiry,
   dbListEnquiries,
+  dbListPublic,
   dbRecordView,
   dbRedirect,
   dbSaveOwner,
@@ -18,6 +19,7 @@ import {
   localGetPublic,
   localInsertEnquiry,
   localListEnquiries,
+  localListPublic,
   localRecordView,
   localRedirect,
   localSave,
@@ -25,6 +27,14 @@ import {
   localViewCount,
 } from "./local-store";
 import { isSupabaseConfigured } from "./supabase/server";
+import {
+  DEMO_SLUGS,
+  EXAMPLE_CREATORS,
+  MIN_LIVE_CREATORS,
+  landingExamplesAllowed,
+  nicheLabel,
+  type LandingCreator,
+} from "./landing";
 import type { CreatorProfile, Enquiry } from "./types";
 
 async function useDatabase(): Promise<boolean> {
@@ -49,6 +59,40 @@ export async function getPublicProfile(slug: string): Promise<{ profile: Creator
     if (demo) return { profile: demo };
   }
   return { profile: null };
+}
+
+export async function getLandingCreators(): Promise<{
+  creators: LandingCreator[];
+  mode: "live" | "examples" | "hidden";
+}> {
+  const published = (await useDatabase())
+    ? await dbListPublic(24)
+    : (await localListPublic(24)).map((profile) => ({
+        slug: profile.slug,
+        displayName: profile.displayName,
+        photoUrl: profile.photoUrl,
+        location: profile.location,
+        niches: profile.niches,
+        isDemo: Boolean(profile.isDemo),
+      }));
+
+  const live = published
+    .filter((row) => row.slug && !row.isDemo && !DEMO_SLUGS.has(row.slug))
+    .map((row) => ({
+      slug: row.slug,
+      name: row.displayName || row.slug,
+      niche: nicheLabel(row.niches),
+      city: row.location || "",
+      photoUrl: row.photoUrl,
+    }));
+
+  if (live.length >= MIN_LIVE_CREATORS) {
+    return { creators: live.slice(0, 12), mode: "live" };
+  }
+  if (landingExamplesAllowed()) {
+    return { creators: EXAMPLE_CREATORS, mode: "examples" };
+  }
+  return { creators: [], mode: "hidden" };
 }
 
 export async function getOwnerProfile(userId: string): Promise<CreatorProfile | null> {
