@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "OneTap Creator Profile",
-  description: "Your Instagram shows your world. OneTap shows brands how to work with you.",
+  description: "One link brands can actually book from. Paste your Instagram, TikTok, YouTube or X and publish a page with work, rates, and a brief form.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

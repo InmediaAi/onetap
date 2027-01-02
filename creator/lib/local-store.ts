@@ -61,6 +61,14 @@ export async function localGetPublic(slug: string): Promise<CreatorProfile | nul
   return profile ?? null;
 }
 
+export async function localListPublic(limit = 12): Promise<CreatorProfile[]> {
+  const data = await load();
+  return data.profiles
+    .filter((profile) => profile.status === "published")
+    .sort((a, b) => String(b.publishedAt || "").localeCompare(String(a.publishedAt || "")))
+    .slice(0, limit);
+}
+
 export async function localRedirect(slug: string): Promise<string | null> {
   const data = await load();
   const next = data.redirects[slug];
