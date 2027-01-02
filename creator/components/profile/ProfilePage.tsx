@@ -261,7 +261,7 @@ export default function ProfilePage({
       {isOwner ? (
         <div className="cp-ownerbar">
           <span className="status-chip">{statusLabel(profile)}</span>
-          <span className="save-pill">{saved || (profile.status === "published" ? "Published" : "Draft")}</span>
+          <span className="save-pill">{saved || "Saved"}</span>
           <button className="cp-ghost" type="button" onClick={() => setEditing((value) => !value)}>{editing ? "Preview" : "Edit"}</button>
         </div>
       ) : null}
