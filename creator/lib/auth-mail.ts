@@ -47,51 +47,83 @@ export function escapeHtml(value: string): string {
     .replace(/"/g, "&quot;");
 }
 
-export function confirmEmail(confirmHref: string): { subject: string; html: string; text: string } {
-  const subject = "Confirm your email to finish your creator page";
-  const href = escapeHtml(confirmHref);
-  const text = `Confirm your email to finish your creator page.\n\nOpen this link:\n${confirmHref}\n\nIf you did not create a OneTap Atelier page, you can ignore this email. We never ask for your Instagram password.`;
+function authEmail(opts: {
+  subject: string;
+  preheader: string;
+  heading: string;
+  body: string;
+  button: string;
+  ignore: string;
+  confirmHref: string;
+}): { subject: string; html: string; text: string; preheader: string } {
+  const href = escapeHtml(opts.confirmHref);
+  const label = href;
+  const text = `${opts.subject}\n\n${opts.preheader}\n\n${opts.body}\n\nOpen this link:\n${opts.confirmHref}\n\n${opts.ignore}\n\nOneTap Atelier`;
   const html = `<!doctype html>
-<html lang="en">
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <title>${escapeHtml(opts.subject)}</title>
+  </head>
   <body style="margin:0;padding:0;background:#ffffff;color:#141414;">
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#ffffff;">
-      <tr>
-        <td align="center" style="padding:40px 20px;">
-          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;">
-            <tr>
-              <td style="font-family:Georgia,'Times New Roman',serif;font-size:12px;letter-spacing:0.22em;text-transform:uppercase;padding-bottom:28px;border-bottom:1px solid #e6e6e6;">OneTap Atelier</td>
-            </tr>
-            <tr>
-              <td style="font-family:Georgia,'Times New Roman',serif;font-size:36px;line-height:1.1;padding:32px 0 12px;">Confirm your email</td>
-            </tr>
-            <tr>
-              <td style="font-family:Georgia,'Times New Roman',serif;font-size:16px;line-height:1.6;color:#5c5854;padding-bottom:28px;">Open this link to finish your creator page. It signs you in on this site.</td>
-            </tr>
-            <tr>
-              <td style="padding-bottom:28px;">
-                <a href="${href}" style="display:inline-block;background:#141414;color:#ffffff;text-decoration:none;font-family:Georgia,'Times New Roman',serif;font-size:12px;letter-spacing:0.16em;text-transform:uppercase;padding:16px 22px;">Confirm email</a>
-              </td>
-            </tr>
-            <tr>
-              <td style="font-family:Georgia,'Times New Roman',serif;font-size:13px;line-height:1.6;color:#5c5854;">If the button does not open, paste this address into your browser:<br />${href}</td>
-            </tr>
-          </table>
-        </td>
-      </tr>
-    </table>
+    <div lang="en" dir="ltr">
+      <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${escapeHtml(opts.preheader)}</div>
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#ffffff;">
+        <tr>
+          <td align="center" style="padding:40px 20px;">
+            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;">
+              <tr>
+                <td style="font-family:Georgia,'Times New Roman',serif;font-size:12px;letter-spacing:0.22em;text-transform:uppercase;padding-bottom:28px;border-bottom:1px solid #e6e6e6;">OneTap Atelier</td>
+              </tr>
+              <tr>
+                <td style="font-family:Georgia,'Times New Roman',serif;font-size:36px;line-height:1.1;padding:32px 0 12px;">${escapeHtml(opts.heading)}</td>
+              </tr>
+              <tr>
+                <td style="font-family:Georgia,'Times New Roman',serif;font-size:16px;line-height:1.6;color:#5c5854;padding-bottom:28px;">${escapeHtml(opts.body)}</td>
+              </tr>
+              <tr>
+                <td style="padding-bottom:28px;">
+                  <a href="${href}" style="display:inline-block;background:#141414;color:#ffffff;text-decoration:none;font-family:Georgia,'Times New Roman',serif;font-size:12px;letter-spacing:0.16em;text-transform:uppercase;padding:16px 22px;">${escapeHtml(opts.button)}</a>
+                </td>
+              </tr>
+              <tr>
+                <td style="font-family:Georgia,'Times New Roman',serif;font-size:13px;line-height:1.6;color:#5c5854;">If the button does not open, paste this address into your browser:<br /><a href="${href}" style="color:#141414;">${label}</a></td>
+              </tr>
+              <tr>
+                <td style="font-family:Georgia,'Times New Roman',serif;font-size:12px;line-height:1.6;color:#5c5854;padding-top:32px;border-top:1px solid #e6e6e6;">OneTap Atelier<br />${escapeHtml(opts.ignore)}</td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+    </div>
   </body>
 </html>`;
-  return { subject, html, text };
+  return { subject: opts.subject, html, text, preheader: opts.preheader };
 }
 
-export function recoveryEmail(confirmHref: string): { subject: string; html: string; text: string } {
-  const subject = "Reset your OneTap Atelier password";
-  const text = `Reset your password.\n\nOpen this link:\n${confirmHref}\n\nIf you did not ask for this, you can ignore this email.`;
-  const html = confirmEmail(confirmHref).html
-    .replace("Confirm your email", "Reset your password")
-    .replace("Open this link to finish your creator page. It signs you in on this site.", "Open this link to choose a new password.")
-    .replace("Confirm email", "Reset password");
-  return { subject, html, text };
+export function confirmEmail(confirmHref: string): { subject: string; html: string; text: string; preheader: string } {
+  return authEmail({
+    subject: "Confirm your email to finish your creator page",
+    preheader: "Open this link to finish your creator page. It signs you in on this site.",
+    heading: "Confirm your email",
+    body: "Open this link to finish your creator page. It signs you in on this site.",
+    button: "Confirm email",
+    ignore: "If you did not create a OneTap Atelier page, you can ignore this email. We never ask for your Instagram password.",
+    confirmHref,
+  });
+}
+
+export function recoveryEmail(confirmHref: string): { subject: string; html: string; text: string; preheader: string } {
+  return authEmail({
+    subject: "Reset your OneTap Atelier password",
+    preheader: "Open this link to choose a new password for your creator page.",
+    heading: "Reset your password",
+    body: "Open this link to choose a new password.",
+    button: "Reset password",
+    ignore: "If you did not ask for this, you can ignore this email.",
+    confirmHref,
+  });
 }
 
 export async function sendAuthEmail(
@@ -115,6 +147,10 @@ export async function sendAuthEmail(
       subject: message.subject,
       html: message.html,
       text: message.text,
+      headers: {
+        "Auto-Submitted": "auto-generated",
+        "X-Auto-Response-Suppress": "All",
+      },
     }),
   });
   if (!response.ok) {

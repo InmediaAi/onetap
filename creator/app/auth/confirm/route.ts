@@ -3,20 +3,10 @@ import { cookies } from "next/headers";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { sessionCookieOptions } from "@/lib/supabase/cookie";
-import { claimDraft, needsImport } from "@/lib/claim";
 import { getOwnerProfile } from "@/lib/store";
 import { requestOrigin, safeNextPath } from "@/lib/redirect";
 
 const OTP_TYPES = new Set(["signup", "invite", "magiclink", "recovery", "email_change", "email"]);
-
-function pendingImport(cookieValue: string, metadata: unknown): string {
-  if (cookieValue.trim()) return cookieValue;
-  if (metadata && typeof metadata === "object" && "pending_import" in metadata) {
-    const value = (metadata as { pending_import?: unknown }).pending_import;
-    if (typeof value === "string") return value;
-  }
-  return "";
-}
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
@@ -49,21 +39,10 @@ export async function GET(req: Request) {
   }
 
   let next = nextParam;
-  let imported = false;
   if (otpType === "recovery") {
     next = "/reset-password";
   } else {
-    const user = verified.data.user;
-    const links = pendingImport(store.get("cp_claim_links")?.value || "", user.user_metadata);
-    let profile = await getOwnerProfile(user.id);
-    if (needsImport(profile)) {
-      try {
-        profile = await claimDraft(user.id, user.email || "", links);
-      } catch (err) {
-        console.error("claim after confirm failed", err instanceof Error ? err.message : "claim failed");
-      }
-    }
-    imported = Boolean(profile && !needsImport(profile));
+    const profile = await getOwnerProfile(verified.data.user.id);
     if (profile && (profile.showcaseDone || profile.status === "published")) next = `/${profile.slug}?edit=1`;
     else next = "/onboarding";
   }
@@ -71,9 +50,6 @@ export async function GET(req: Request) {
   const redirect = NextResponse.redirect(new URL(next, origin));
   for (const { name, value, options } of pending) {
     redirect.cookies.set(name, value, sessionCookieOptions(options));
-  }
-  if (imported) {
-    redirect.cookies.set("cp_claim_links", "", { httpOnly: true, path: "/", maxAge: 0 });
   }
   return redirect;
 }
