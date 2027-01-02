@@ -40,7 +40,7 @@ export default function PublicProfile({
   return (
     <div>
       {profile.isDemo ? (
-        <div className="banner">Demo profile built from public information by OneTap Atelier. Not affiliated with the creator.</div>
+        <div className="banner">Illustrative demo profile built from public information by OneTap Atelier. Not affiliated with the creator.</div>
       ) : null}
       <header className="header">
         <div className="header-inner">

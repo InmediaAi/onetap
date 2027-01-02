@@ -78,6 +78,10 @@ export default function LandingClient({ authConfigured }: { authConfigured: bool
         setClaimError(data.error || "Could not sign up.");
         return;
       }
+      if (data.needsConfirmation) {
+        setClaimError(data.message || "Check your email to confirm the account, then log in.");
+        return;
+      }
       window.location.href = data.next || "/editor";
     } catch {
       setClaimError("Could not sign up.");
@@ -86,15 +90,15 @@ export default function LandingClient({ authConfigured }: { authConfigured: bool
     }
   }
 
-  async function google() {
+  async function oauth(provider: "google" | "apple") {
     const sb = createBrowserSupabase();
     if (!sb) {
-      setClaimError("Google sign-in needs the shared Supabase project. Use email for this preview.");
+      setClaimError("Sign-in needs the shared Supabase project.");
       return;
     }
     sessionStorage.setItem("cp_claim_links", text);
     await sb.auth.signInWithOAuth({
-      provider: "google",
+      provider,
       options: { redirectTo: `${window.location.origin}/auth/callback?next=/editor` },
     });
   }
@@ -227,8 +231,11 @@ export default function LandingClient({ authConfigured }: { authConfigured: bool
               <button className="btn" type="submit" disabled={claiming}>
                 Sign up and finish the profile
               </button>
-              <button className="btn-ghost" type="button" onClick={google}>
+              <button className="btn-ghost" type="button" onClick={() => oauth("google")}>
                 Continue with Google
+              </button>
+              <button className="btn-ghost" type="button" onClick={() => oauth("apple")}>
+                Continue with Apple
               </button>
             </div>
           </form>

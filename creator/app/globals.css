@@ -164,6 +164,8 @@ textarea.paste { min-height: 92px; resize: vertical; }
 .editor-grid { display: grid; gap: 28px; }
 @media (min-width: 960px) { .editor-grid { grid-template-columns: 1fr 0.9fr; } }
 .preview-frame { border: 1px solid var(--rule); padding: 16px; }
+.preview-frame h2 { line-height: 1.15; margin: 8px 0 12px; }
+.preview-frame .source { display: block; margin: 0 0 8px; }
 .footer { border-top: 1px solid var(--rule); padding: 28px 0 48px; color: var(--ash); }
 .portrait { width: 100%; aspect-ratio: 3/4; object-fit: cover; }
 .metric-v { font-family: "Bodoni Moda", Georgia, serif; font-size: 36px; margin: 0; }

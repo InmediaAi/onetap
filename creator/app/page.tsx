@@ -4,6 +4,8 @@ import SiteHeader from "@/components/SiteHeader";
 import { demoFixturesEnabled } from "@/lib/format";
 import { isSupabaseConfigured } from "@/lib/supabase/server";
 
+export const dynamic = "force-dynamic";
+
 export default function HomePage() {
   const demos = demoFixturesEnabled();
   return (

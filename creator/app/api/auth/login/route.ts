@@ -4,6 +4,8 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { encodeLocalSession, LOCAL_COOKIE, localPreviewEnabled } from "@/lib/auth";
 import { localFindUser } from "@/lib/local-store";
 import { sessionCookieOptions } from "@/lib/supabase/cookie";
+import { claimDraft } from "@/lib/claim";
+import { getOwnerProfile } from "@/lib/store";
 
 export async function POST(req: Request) {
   const body = (await req.json().catch(() => null)) as { email?: string; password?: string } | null;
@@ -25,9 +27,17 @@ export async function POST(req: Request) {
         },
       },
     });
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-    const res = NextResponse.json({ next: "/dashboard" });
+    const links = store.get("cp_claim_links")?.value || "";
+    if (data.user?.id && !(await getOwnerProfile(data.user.id))) {
+      try {
+        await claimDraft(data.user.id, email, links);
+      } catch (err) {
+        console.error("claim after login failed", err instanceof Error ? err.message : "claim failed");
+      }
+    }
+    const res = NextResponse.json({ next: links ? "/editor" : "/dashboard" });
     for (const { name, value, options } of pending) res.cookies.set(name, value, sessionCookieOptions(options));
     return res;
   }

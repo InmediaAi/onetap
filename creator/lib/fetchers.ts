@@ -37,7 +37,11 @@ function today(): string {
 }
 
 export function graphLabel(date = today()): string {
-  return `Public via Instagram Graph API, ${date}`;
+  return `Public, via Instagram API, ${date}`;
+}
+
+function cleanEnv(value: string | undefined): string {
+  return (value || "").trim().replace(/^['"]|['"]$/g, "");
 }
 
 function field(label: string, value: string, source: string): LookupField {
@@ -90,9 +94,14 @@ function graphFailure(data: { error?: { message?: string; code?: number } } | nu
 }
 
 async function fetchInstagram(parsed: ParsedHandle): Promise<LookupLink> {
-  const token = process.env.IG_GRAPH_ACCESS_TOKEN?.trim();
-  const accountId = safeAccountId(process.env.IG_BUSINESS_ACCOUNT_ID?.trim() || "");
+  const token = cleanEnv(process.env.IG_GRAPH_ACCESS_TOKEN).replace(/^Bearer\s+/i, "");
+  const accountId = safeAccountId(cleanEnv(process.env.IG_BUSINESS_ACCOUNT_ID));
   if (!token || !accountId) {
+    console.error("instagram lookup skipped", {
+      hasToken: Boolean(token),
+      accountIdConfigured: Boolean(cleanEnv(process.env.IG_BUSINESS_ACCOUNT_ID)),
+      accountIdAccepted: Boolean(accountId),
+    });
     return {
       ...parsed,
       fields: [],
@@ -135,6 +144,11 @@ async function fetchInstagram(parsed: ParsedHandle): Promise<LookupLink> {
       };
     } | null;
     if (!response.ok || data?.error || !data?.business_discovery) {
+      console.error("instagram graph lookup failed", {
+        status: response.status,
+        code: data?.error?.code ?? null,
+        message: data?.error?.message ?? "no business_discovery",
+      });
       return { ...parsed, fields: [], suggestions: [], fetched: false, note: graphFailure(data) };
     }
     const profile = data.business_discovery;
@@ -191,7 +205,8 @@ async function fetchInstagram(parsed: ParsedHandle): Promise<LookupLink> {
       fetched: true,
       note: source,
     };
-  } catch {
+  } catch (err) {
+    console.error("instagram graph lookup error", err instanceof Error ? err.message : "request failed");
     return {
       ...parsed,
       fields: [],

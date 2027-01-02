@@ -192,8 +192,9 @@ export function isValidSlug(slug: string): boolean {
 }
 
 export function demoFixturesEnabled(): boolean {
-  if (process.env.CREATOR_DEMO === "0") return false;
-  if (process.env.CREATOR_DEMO === "1") return true;
+  const flag = (process.env.CREATOR_DEMO || "").trim().toLowerCase();
+  if (flag === "0" || flag === "false" || flag === "off") return false;
+  if (flag === "1" || flag === "true" || flag === "yes" || flag === "on") return true;
   if (process.env.VERCEL_ENV === "production") return false;
   return true;
 }

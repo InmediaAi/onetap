@@ -29,7 +29,12 @@ export async function POST(req: Request) {
         },
       },
     });
-    const { data, error } = await supabase.auth.signUp({ email, password });
+    const origin = new URL(req.url).origin;
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: { emailRedirectTo: `${origin}/auth/callback?next=/editor` },
+    });
     if (error) return NextResponse.json({ error: error.message }, { status: 400 });
     if (data.user?.id && data.session) {
       try {
@@ -39,10 +44,14 @@ export async function POST(req: Request) {
       }
     }
     const res = NextResponse.json({
-      next: "/editor",
+      next: data.session ? "/editor" : "/login",
       needsConfirmation: !data.session,
+      message: data.session ? undefined : "Check your email to confirm the account, then log in to finish the profile.",
     });
     for (const { name, value, options } of pending) res.cookies.set(name, value, sessionCookieOptions(options));
+    if (text) {
+      res.cookies.set("cp_claim_links", text.slice(0, 500), { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 });
+    }
     return res;
   }
 

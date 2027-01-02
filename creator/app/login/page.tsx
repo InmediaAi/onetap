@@ -25,14 +25,14 @@ export default function LoginPage() {
     window.location.href = "/dashboard";
   }
 
-  async function google() {
+  async function oauth(provider: "google" | "apple") {
     const sb = createBrowserSupabase();
     if (!sb) {
-      setError("Google sign-in needs the shared Supabase project.");
+      setError("Sign-in needs the shared Supabase project.");
       return;
     }
     await sb.auth.signInWithOAuth({
-      provider: "google",
+      provider,
       options: { redirectTo: `${window.location.origin}/auth/callback?next=/dashboard` },
     });
   }
@@ -52,7 +52,8 @@ export default function LoginPage() {
           <div className="field-error">{error}</div>
           <div className="actions">
             <button className="btn" type="submit">Log in</button>
-            <button className="btn-ghost" type="button" onClick={google}>Continue with Google</button>
+            <button className="btn-ghost" type="button" onClick={() => oauth("google")}>Continue with Google</button>
+            <button className="btn-ghost" type="button" onClick={() => oauth("apple")}>Continue with Apple</button>
           </div>
         </form>
       </main>
