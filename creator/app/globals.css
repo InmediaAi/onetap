@@ -105,11 +105,13 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline: non
 }
 .wordmark {
   font-size: 11px;
-  letter-spacing: 0.26em;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
   min-height: 44px;
   display: inline-flex;
   align-items: center;
+  white-space: nowrap;
+  flex: 0 0 auto;
 }
 .quiet {
   color: var(--ink);
@@ -157,6 +159,18 @@ input, textarea, select {
   margin-bottom: 14px;
   min-height: 48px;
 }
+input[type="checkbox"] {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  min-height: 18px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--ink);
+  background: #ffffff;
+  flex: 0 0 18px;
+}
+input[type="checkbox"]:checked { background: var(--ink); }
 textarea { resize: none; }
 select {
   appearance: none;
@@ -230,13 +244,22 @@ textarea.paste { min-height: 92px; resize: vertical; }
 .lightbox img, .lightbox video { max-height: 90vh; max-width: 100%; }
 .hidden { display: none; }
 .shimmer { height: 12px; background: var(--wash); margin: 8px 0; }
-.draft-avatar { width: 72px; height: 96px; object-fit: cover; }
+.draft-avatar { width: 72px; height: 72px; object-fit: contain; border-radius: 50%; background: #f4f4f4; }
+.caption-clamp {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: var(--mute);
+  font-size: 13px;
+}
+.header-auth { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px 12px; align-items: center; }
+.header-auth-slot { display: inline-block; width: 72px; min-height: 44px; }
 .pro {
   border: 1px solid var(--line);
   padding: 18px;
   margin-top: 28px;
 }
-.header-auth { display: flex; gap: 8px; align-items: center; }
 .auth-scrim {
   position: fixed;
   inset: 0;
@@ -301,7 +324,9 @@ textarea.paste { min-height: 92px; resize: vertical; }
 .claim-panel { margin-top: 18px; }
 .claim-panel h2 { font-size: 28px; margin: 0 0 12px; }
 .dash { padding: 32px 20px 120px; }
-.dash-url { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dash-url { overflow-wrap: anywhere; word-break: break-word; }
+.dash-preview > div { min-width: 0; }
+.dash { overflow-x: hidden; }
 @media (min-width: 760px) {
   .auth-scrim { align-items: center; padding: 24px; }
   .auth-sheet { border: 1px solid var(--ink); }

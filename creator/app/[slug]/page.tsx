@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import ProfilePage from "@/components/profile/ProfilePage";
 import { getSessionUser } from "@/lib/auth";
-import { siteUrl } from "@/lib/format";
+import { headers } from "next/headers";
+import { fallbackOrigin, originFromHost } from "@/lib/origin";
 import { getOwnerProfile, getPublicProfile, recordView } from "@/lib/store";
 import "../profile.css";
 
@@ -41,5 +42,9 @@ export default async function PublicPage({
   if (!profile) notFound();
   if (!profile.isDemo && profile.status === "published") await recordView(profile.slug, src);
 
-  return <ProfilePage initial={profile} source={src} isOwner={isOwner} startEditing={isOwner && edit === "1"} shareBase={siteUrl()} />;
+  const headerStore = await headers();
+  const shareBase =
+    originFromHost(headerStore.get("x-forwarded-host") || headerStore.get("host"), headerStore.get("x-forwarded-proto")) ||
+    fallbackOrigin();
+  return <ProfilePage initial={profile} source={src} isOwner={isOwner} startEditing={isOwner && edit === "1"} shareBase={shareBase} />;
 }

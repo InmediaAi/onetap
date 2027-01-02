@@ -34,7 +34,10 @@ export async function POST(req: Request) {
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
-      options: { emailRedirectTo: authCallbackUrl(origin, "/onboarding") },
+      options: {
+        emailRedirectTo: authCallbackUrl(origin, "/onboarding"),
+        data: text ? { pending_import: text.slice(0, 500) } : undefined,
+      },
     });
     if (error) return NextResponse.json({ error: error.message }, { status: 400 });
     if (data.user?.id && data.session) {

@@ -8,7 +8,7 @@ export async function GET() {
   const profile = await getOwnerProfile(user.id);
   const next = !profile
     ? "/onboarding"
-    : !profile.showcaseDone
+    : !profile.showcaseDone && profile.status !== "published"
       ? "/onboarding"
       : `/${profile.slug}?edit=1`;
   return NextResponse.json({

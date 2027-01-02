@@ -103,7 +103,7 @@ export default function SectionEditor({
       ) : null}
 
       {section === "about" ? (
-        <label className="field-label">About<textarea className="field" rows={6} value={profile.about || ""} onChange={(e) => patch({ about: e.target.value })} /></label>
+        <label className="field-label">About<textarea className="field" rows={6} value={profile.about || profile.bio || profile.intro || ""} onChange={(e) => patch({ about: e.target.value })} /></label>
       ) : null}
 
       {section === "footer" ? (
@@ -141,9 +141,9 @@ function MediaList({
       {items.length === 0 ? <p className="empty-copy">Nothing here yet. Add a reel or still, then reorder it.</p> : null}
       {items.map((item, index) => (
         <div className="media-edit" key={item.id}>
-          {item.mediaType === "video" ? <video src={item.mediaUrl} poster={item.posterUrl} muted /> : (
+          {item.mediaType === "video" ? <video src={item.mediaUrl} poster={item.posterUrl || item.mediaUrl} muted /> : (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={item.mediaUrl} alt="" />
+            <img src={item.posterUrl || item.mediaUrl} alt="" />
           )}
           <div className="link-card-fields">
             <input className="field" value={item.title || ""} placeholder="Title" onChange={(e) => onChange(items.map((row, i) => i === index ? { ...row, title: e.target.value } : row))} />

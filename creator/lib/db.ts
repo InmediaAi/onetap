@@ -4,6 +4,7 @@ import { enquiryFromRow, profileFromDraft, profileFromPublicRow, suggestionsFrom
 import { emptyProfile, type CreatorProfile, type Enquiry } from "./types";
 import { normalizeFooter, normalizeOrder, normalizeVisibility } from "./format";
 import { sanitizeLinks } from "./links";
+import { flagsFromVisibility, withStoredFlags } from "./profile-flags";
 
 function schemaClient() {
   return createServiceClient();
@@ -219,11 +220,7 @@ function mapOwnerRow(
     })),
     suggestions: suggestionsFrom(row.draft_suggestions),
     footer: normalizeFooter(row.footer_links),
-    showcaseDone: Boolean(row.showcase_done),
-    ratesHidden: Boolean(
-      row.rates_hidden ||
-        (row.section_visibility && typeof row.section_visibility === "object" && (row.section_visibility as { ratesHidden?: boolean }).ratesHidden),
-    ),
+    ...flagsFromVisibility(row.section_visibility, String(row.status || ""), row.showcase_done, row.rates_hidden),
     publishedAt: row.published_at ? String(row.published_at) : null,
     updatedAt: row.updated_at ? String(row.updated_at) : null,
   });
@@ -293,7 +290,7 @@ async function writeLive(userId: string, profile: CreatorProfile, existingId?: s
     about: profile.about || null,
     ugc_capabilities: profile.ugcCapabilities,
     layout_preset: profile.layoutPreset,
-    section_visibility: profile.sectionVisibility,
+    section_visibility: withStoredFlags(profile).sectionVisibility,
     section_order: profile.sectionOrder,
     draft_suggestions: profile.suggestions ?? [],
     published_at: profile.status === "published" ? profile.publishedAt || new Date().toISOString() : profile.publishedAt,

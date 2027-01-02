@@ -181,7 +181,13 @@ export default function LandingClient({
         if (data?.user) setSessionNext(data.next || "/dashboard");
       })
       .catch(() => undefined);
-    if (new URLSearchParams(window.location.search).get("auth") === "login") {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("auth") === "login") {
+      setAuthMode("login");
+      setAuthOpen(true);
+    }
+    if (params.get("confirm") === "failed") {
+      setError("The confirmation link did not finish signing you in. Log in with the same email.");
       setAuthMode("login");
       setAuthOpen(true);
     }
@@ -193,7 +199,9 @@ export default function LandingClient({
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       video.pause();
       video.removeAttribute("autoplay");
+      return;
     }
+    void video.play().catch(() => undefined);
   }, []);
 
   function looksLikeProfileLink(value: string): boolean {
@@ -201,6 +209,15 @@ export default function LandingClient({
     if (!trimmed) return false;
     if (/instagram\.com|tiktok\.com|youtube\.com|youtu\.be|x\.com|twitter\.com/i.test(trimmed)) return true;
     return /^@?[A-Za-z0-9._]{2,30}$/.test(trimmed);
+  }
+
+  async function continueClaim() {
+    await fetch("/api/me/claim", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text }),
+    });
+    window.location.href = sessionNext || "/onboarding";
   }
 
   async function findProfile() {
@@ -273,15 +290,16 @@ export default function LandingClient({
           <p className="source">
             {lookup.links.map((link) => `${link.platform} · @${link.handle}`).join(" · ")}
           </p>
-          {lookup.links.flatMap((link) =>
-            link.fields.map((item) => (
-              <p key={`${link.handle}-${item.label}`}>
-                <strong>{item.value}</strong> · {item.label}
-                <br />
-                <span className="source">{item.source}</span>
-              </p>
-            )),
-          )}
+          {lookup.links.map((link) => (
+            <div key={`${link.handle}-fields`}>
+              {link.fields.map((item) => (
+                <p key={`${link.handle}-${item.label}`}>
+                  <strong>{item.value}</strong> · {item.label}
+                </p>
+              ))}
+              {link.fields[0]?.source ? <p className="source">{link.fields[0].source}</p> : null}
+            </div>
+          ))}
           {lookup.links.map((link) =>
             link.note && !link.fields.length ? (
               <p className="source" key={`${link.handle}-note`}>
@@ -309,11 +327,7 @@ export default function LandingClient({
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={item.thumbnailUrl} alt="" />
                     ) : null}
-                    <figcaption className="source">
-                      {item.caption}
-                      <br />
-                      {item.source}
-                    </figcaption>
+                    <figcaption className="caption-clamp">{item.caption}</figcaption>
                   </figure>
                 ))}
               </div>
@@ -331,7 +345,7 @@ export default function LandingClient({
             {sessionNext ? (
               <>
                 <p>You are already signed in. Continue to finish this page.</p>
-                <a className="btn" href={sessionNext}>Continue</a>
+                <button className="btn" type="button" onClick={() => void continueClaim()}>Continue</button>
               </>
             ) : (
               <>
@@ -368,10 +382,9 @@ export default function LandingClient({
                 loop
                 playsInline
                 poster={LANDING_POSTER}
-                preload="metadata"
-              >
-                <source src={LANDING_VIDEO} type="video/mp4" />
-              </video>
+                preload="auto"
+                src={LANDING_VIDEO}
+              />
               <figcaption className="source">Illustrative example — fictional creator, sample data.</figcaption>
             </figure>
             <ul className="callouts">

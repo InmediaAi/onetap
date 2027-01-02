@@ -76,8 +76,13 @@ export default function ShowcasePicker({ initial }: { initial: CreatorProfile })
 
         {step === 1 ? (
           <>
-            <p className="cp-muted">The strongest public reels and stills from this account are already selected. Tap to change them. Reels {reelIds.length} of 6. Photos {photoIds.length} of 9.</p>
-            <MediaGrid items={reels} selected={reelIds} onToggle={(id) => toggle(reelIds, id, setReelIds, 6)} empty="No public reels came back for this account. You can add your own later." />
+            <p className="cp-muted">
+              The strongest public {reels.length ? "reels and stills" : "stills"} from this account are already selected. Tap to change them.
+              {reels.length ? ` Reels ${reelIds.length} of 6.` : " This account has no public reels."} Photos {photoIds.length} of 9.
+            </p>
+            {reels.length ? (
+              <MediaGrid items={reels} selected={reelIds} onToggle={(id) => toggle(reelIds, id, setReelIds, 6)} empty="No public reels came back for this account. You can add your own later." />
+            ) : null}
             <h2 style={{ marginTop: 28 }}>Photos</h2>
             <MediaGrid items={photos} selected={photoIds} onToggle={(id) => toggle(photoIds, id, setPhotoIds, 9)} empty="No public photos came back for this account. You can upload your own later." />
           </>

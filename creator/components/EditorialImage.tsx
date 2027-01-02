@@ -20,7 +20,7 @@ export default function EditorialImage({
   const local = src.startsWith("/");
 
   return (
-    <span className={`ed-frame${ready ? " is-ready" : ""}${className ? ` ${className}` : ""}`}>
+    <span className={`ed-frame${ready || priority ? " is-ready" : ""}${className ? ` ${className}` : ""}`}>
       {local ? (
         <Image
           src={src}
@@ -29,6 +29,7 @@ export default function EditorialImage({
           sizes={sizes}
           priority={priority}
           onLoad={() => setReady(true)}
+          placeholder="empty"
         />
       ) : (
         // eslint-disable-next-line @next/next/no-img-element

@@ -40,6 +40,7 @@ import {
 } from "./landing";
 import type { CreatorProfile, Enquiry } from "./types";
 import { ownMediaOnly } from "./media-guard";
+import { withStoredFlags } from "./profile-flags";
 
 async function useDatabase(): Promise<boolean> {
   if (!isSupabaseConfigured()) return false;
@@ -112,16 +113,13 @@ export async function getOwnerProfile(userId: string): Promise<CreatorProfile | 
 
 export async function saveOwnerProfile(userId: string, profile: CreatorProfile): Promise<CreatorProfile> {
   const owned = ownMediaOnly({ ...profile, userId });
-  const next = {
-    ...owned,
-    sectionVisibility: { ...owned.sectionVisibility, ratesHidden: Boolean(owned.ratesHidden) } as CreatorProfile["sectionVisibility"],
-  };
+  const next = withStoredFlags(owned);
   if (await useDatabase()) return dbSaveOwner(userId, next);
   return localSave(next);
 }
 
 export async function saveOwnerDraft(userId: string, profile: CreatorProfile): Promise<CreatorProfile> {
-  const next = { ...profile, userId, hasUnpublishedChanges: true };
+  const next = withStoredFlags({ ...profile, userId, hasUnpublishedChanges: true });
   if (await useDatabase()) return dbSaveDraft(userId, next);
   const current = await localGetOwner(userId);
   return localSave({

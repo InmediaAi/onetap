@@ -69,7 +69,11 @@ export default function ProfilePage({
   const lightboxItems = [...visibleReels(profile), ...lookbook, ...gallery].filter(
     (item, index, list) => list.findIndex((row) => row.id === item.id) === index,
   );
-  const shareUrl = `${shareBase}/${profile.slug}?src=share`;
+  const [shareOrigin, setShareOrigin] = useState(shareBase);
+  useEffect(() => {
+    setShareOrigin(window.location.origin);
+  }, []);
+  const shareUrl = `${shareOrigin}/${profile.slug}?src=share`;
   const name = firstName(profile.displayName);
 
   useEffect(() => {
@@ -197,7 +201,7 @@ export default function ProfilePage({
         <div className="cp-nav-inner">
           <a className="cp-brand" href="/">OneTap Atelier</a>
           <nav className="cp-nav-links">
-            {NAV.map((item) => (
+            {NAV.filter((item) => item.key === "enquire" || editing || sections.includes(item.key as "videos" | "photos" | "services")).map((item) => (
               <a key={item.href} href={item.href} className={active === item.href.slice(1) ? "is-active" : ""}>
                 {item.label}
               </a>
@@ -211,6 +215,8 @@ export default function ProfilePage({
                 {editing ? (
                   <button className="cp-edit" type="button" onClick={() => setEditing(false)}>Preview</button>
                 ) : null}
+                <a className="cp-edit" href="/dashboard">Dashboard</a>
+                <button className="cp-edit" type="button" onClick={() => void fetch("/api/auth/logout", { method: "POST" }).then(() => { window.location.href = "/"; })}>Log out</button>
               </>
             ) : null}
             <button className="cp-share" type="button" onClick={() => setShareOpen((value) => !value)}>
@@ -229,7 +235,7 @@ export default function ProfilePage({
         </div>
       ) : null}
 
-      {isOwner ? (
+      {isOwner && !sheet && !shareOpen ? (
         <nav className="cp-dock" aria-label="Owner actions">
           <button type="button" onClick={() => setEditing((value) => !value)}>{editing ? "Preview" : "Edit"}</button>
           <button type="button" onClick={() => setShareOpen(true)}>Share</button>
@@ -271,7 +277,9 @@ export default function ProfilePage({
           <p className="cp-bio">{profile.intro || profile.bio}</p>
           <div className="cp-actions">
             <a className="cp-text-link" href="#enquire">{profile.ctaPrimary || "Work with me"}</a>
-            <a className="cp-text-link" href="#reels">{profile.ctaSecondary || "Watch reels"}</a>
+            {visibleReels(profile).length ? (
+              <a className="cp-text-link" href="#reels">{profile.ctaSecondary || "Watch reels"}</a>
+            ) : null}
           </div>
           <LinkRow links={profile.socials} />
           {editing ? <EditChip label="Edit profile" onClick={() => setSheet("hero")} /> : null}
@@ -279,21 +287,21 @@ export default function ProfilePage({
       </section>
 
       <main className="cp-wrap">
-        {show("brands") ? (
+        {show("brands") && (editing || profile.brands.length) ? (
           <section className="cp-section ">
             <h2>Selected collaborations{profile.isDemo ? " · Illustrative" : ""}</h2>
-            <HorizontalRail>
+            {profile.brands.length ? <HorizontalRail>
               {profile.brands.map((brand) => (
                 <div className="cp-card" key={brand} style={{ flexBasis: "auto" }}>
                   <p className="cp-brand-name">{brand}</p>
                 </div>
               ))}
-            </HorizontalRail>
+            </HorizontalRail> : <p className="empty-copy">Add collaborations</p>}
             {editing ? <EditChip label="Edit collaborations" onClick={() => setSheet("brands")} /> : null}
           </section>
         ) : null}
 
-        {show("videos") ? (
+        {show("videos") && (editing || reels.length) ? (
           <section className="cp-section " id="reels">
             <div className="cp-section-head">
               <div>
@@ -307,7 +315,7 @@ export default function ProfilePage({
                 ))}
               </div>
             </div>
-            <HorizontalRail>
+            {reels.length ? <HorizontalRail>
               {reels.map((item) => (
                 <figure className="cp-card reel" key={item.id}>
                   <button className="cp-media" type="button" onClick={() => setOpen(item)} style={{ border: 0, padding: 0, background: "none", width: "100%" }}>
@@ -321,19 +329,19 @@ export default function ProfilePage({
                   </figcaption>
                 </figure>
               ))}
-            </HorizontalRail>
+            </HorizontalRail> : <p className="empty-copy">Add reels</p>}
             {editing ? <EditChip label="Edit reels" onClick={() => setSheet("videos")} /> : null}
           </section>
         ) : null}
 
-        {show("photos") ? (
+        {show("photos") && (editing || lookbook.length) ? (
           <section className="cp-section " id="lookbook">
             <div className="cp-section-head">
               <div>
                 <h2>Lookbook & Still Life</h2>
               </div>
             </div>
-            <HorizontalRail>
+            {lookbook.length ? <HorizontalRail>
               {lookbook.map((item) => (
                 <figure className="cp-card" key={item.id}>
                   <button type="button" onClick={() => setOpen(item)} style={{ border: 0, padding: 0, background: "none", width: "100%" }}>
@@ -345,16 +353,16 @@ export default function ProfilePage({
                   </figcaption>
                 </figure>
               ))}
-            </HorizontalRail>
+            </HorizontalRail> : <p className="empty-copy">Add lookbook photos</p>}
             {editing ? <EditChip label="Edit lookbook" onClick={() => setSheet("photos")} /> : null}
           </section>
         ) : null}
 
-        {show("gallery") ? (
+        {show("gallery") && (editing || gallery.length) ? (
           <section className="cp-section ">
             <h2>Gifted & sample gallery</h2>
             {editing ? <EditChip label="Edit gallery" onClick={() => setSheet("photos")} /> : null}
-            <HorizontalRail>
+            {gallery.length ? <HorizontalRail>
               {gallery.map((item) => (
                 <figure className="cp-card" key={item.id}>
                   <button type="button" onClick={() => setOpen(item)} style={{ border: 0, padding: 0, background: "none", width: "100%" }}>
@@ -370,11 +378,11 @@ export default function ProfilePage({
                   </figcaption>
                 </figure>
               ))}
-            </HorizontalRail>
+            </HorizontalRail> : <p className="empty-copy">Add gifted or sample work</p>}
           </section>
         ) : null}
 
-        {show("capabilities") ? (
+        {show("capabilities") && (editing || capabilityLines(profile).length || profile.capabilities?.intro) ? (
           <section className="cp-section ">
             <div className="cp-caps">
               <div>
@@ -494,7 +502,7 @@ export default function ProfilePage({
               <h2>Work with {name}</h2>
               <p className="cp-muted">Usually replies within 2 business days. Direct contact with the creator — no fees or commission. Sending a brief does not confirm a booking.</p>
             </div>
-            <EnquiryForm slug={profile.slug} source={source} prefill={prefill} />
+            <EnquiryForm slug={profile.slug} source={source} prefill={prefill} name={profile.displayName} />
           </div>
         </section>
       </main>
@@ -621,7 +629,7 @@ function MediaEditor({
   );
 }
 
-function EnquiryForm({ slug, source, prefill }: { slug: string; source?: string; prefill: string }) {
+function EnquiryForm({ slug, source, prefill, name }: { slug: string; source?: string; prefill: string; name: string }) {
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState(prefill);
@@ -656,7 +664,7 @@ function EnquiryForm({ slug, source, prefill }: { slug: string; source?: string;
     else setSent(true);
   }
 
-  if (sent) return <p>Brief sent. The creator can reply from the email you entered.</p>;
+  if (sent) return <p>Thank you. Your brief has been sent to {name}.</p>;
 
   return (
     <form className="cp-form" onSubmit={submit}>

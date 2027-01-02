@@ -58,6 +58,15 @@ await shot(owner, "05_onboarding_showcase");
 
 await owner.getByRole("button", { name: "Continue" }).click();
 await owner.getByRole("heading", { name: "Links" }).waitFor();
+const instagramValue = await owner.getByLabel("URL").first().inputValue();
+assert(instagramValue.includes("instagram.com/e2e.lena"), "Onboarding should keep the pasted Instagram link");
+await owner.getByRole("button", { name: "Add link" }).click();
+const tiktok = owner.getByLabel("URL").nth(1);
+await tiktok.click();
+await tiktok.pressSequentially("https://www.tiktok.com/@e2e.lena", { delay: 15 });
+assert((await tiktok.inputValue()) === "https://www.tiktok.com/@e2e.lena", "Link typing must keep the full URL");
+await tiktok.blur();
+assert((await owner.getByLabel("Platform").nth(1).inputValue()) === "tiktok", "A TikTok URL should stay detected as TikTok");
 await shot(owner, "06_onboarding_links");
 await owner.getByRole("button", { name: "Continue" }).click();
 await owner.getByRole("heading", { name: "Deliverables" }).waitFor();
@@ -81,6 +90,11 @@ await owner.getByLabel("Hide all rates").check();
 await owner.getByLabel("Title").first().fill("Studio film");
 await shot(owner, "09_edit_deliverables");
 await owner.getByRole("button", { name: "Close" }).click();
+await owner.waitForTimeout(900);
+await owner.reload({ waitUntil: "networkidle" });
+await owner.getByRole("button", { name: "Edit rates" }).click();
+assert(await owner.getByLabel("Hide all rates").isChecked(), "Hide all rates should survive a reload");
+await owner.getByRole("button", { name: "Close" }).click();
 await owner.getByRole("button", { name: "Publish" }).click();
 await owner.getByText("Your page is live").waitFor({ timeout: 15000 });
 await shot(owner, "10_published");
@@ -90,6 +104,9 @@ if (await owner.getByRole("heading", { name: "Share" }).count() === 0) {
   await owner.getByRole("button", { name: "Share" }).first().click();
 }
 await owner.getByRole("heading", { name: "Share" }).waitFor();
+const shareText = await owner.locator("body").innerText();
+assert(shareText.includes(`${new URL(owner.url()).origin}${slugPath}`), "Share URL should use the current site origin");
+assert(!shareText.includes("localhost:3001") || new URL(owner.url()).origin.includes("localhost:3001"), "Share URL must not fall back to localhost on a deployed host");
 await shot(owner, "11_share");
 await owner.getByRole("button", { name: "Close" }).click();
 
@@ -101,6 +118,7 @@ assert(!visitorText.includes("My page"), "A visitor must not see owner controls"
 assert(await visitor.getByRole("button", { name: "Edit", exact: true }).count() === 0, "A visitor must not see Edit");
 assert(await visitor.getByRole("link", { name: "Edit", exact: true }).count() === 0, "A visitor must not see an Edit link");
 assert(visitorText.includes("Rates on request"), "Hidden rates should read as on request");
+assert(!/\$\d/.test(visitorText), "A visitor must not see prices when rates are hidden");
 assert(!visitorText.includes("Audience"), "Visitor page should not show Audience");
 const publicSrcs = await visitor.locator("img, video").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("src") || node.getAttribute("poster") || ""));
 assert(!publicSrcs.some((src) => src.includes("/demo/gigi") || src.includes("/demo/storm")), "Public page must not show another creator's media");
@@ -111,16 +129,19 @@ await visitor.getByLabel("Brand name").fill("Atelier House");
 await visitor.getByLabel("Work email").fill("hello@atelier.example");
 await visitor.getByLabel("Message").fill("Editorial stills for a spring fragrance launch.");
 await visitor.getByRole("button", { name: "Send enquiry" }).click();
-await visitor.getByText("Brief sent").waitFor({ timeout: 15000 });
+await visitor.getByText("Thank you. Your brief has been sent").waitFor({ timeout: 15000 });
 await shot(visitor, "13_enquiry");
 
 await owner.goto(`${base}/dashboard`, { waitUntil: "networkidle" });
 await owner.getByText("Atelier House").waitFor({ timeout: 15000 });
+assert((await owner.locator("body").innerText()).includes("1 enquiry"), "Dashboard should say 1 enquiry");
+assert(await owner.getByRole("link", { name: "Dashboard" }).count() > 0, "Signed-in header should link to the dashboard");
 await shot(owner, "14_dashboard");
 
 await owner.goto(`${base}/`, { waitUntil: "networkidle" });
 await owner.getByRole("link", { name: "Edit my page" }).waitFor({ timeout: 10000 });
 await owner.getByRole("link", { name: "My page", exact: true }).waitFor();
+await owner.getByRole("button", { name: "Log out" }).waitFor();
 await shot(owner, "15_landing_signed_in");
 
 await visitor.goto(`${base}/mira-solenne`, { waitUntil: "networkidle" });

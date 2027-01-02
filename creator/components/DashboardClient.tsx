@@ -72,7 +72,8 @@ export default function DashboardClient() {
     );
   }
 
-  const shareUrl = `${url}${url.includes("?") ? "&" : "?"}src=share`;
+  const publicUrl = typeof window !== "undefined" && profile ? `${window.location.origin}/${profile.slug}` : url;
+  const shareUrl = `${publicUrl}${publicUrl.includes("?") ? "&" : "?"}src=share`;
 
   async function share() {
     if (navigator.share) {
@@ -99,8 +100,8 @@ export default function DashboardClient() {
           )}
           <div>
             <h1 style={{ fontSize: 32, marginBottom: 6 }}>{profile.displayName || "Your page"}</h1>
-            <p className="dash-url">{url || "Publish to get a public link."}</p>
-            <p className="source">{views} views · {enquiries.length} enquiries</p>
+            <p className="dash-url">{publicUrl || "Publish to get a public link."}</p>
+            <p className="source">{views} {views === 1 ? "view" : "views"} · {enquiries.length} {enquiries.length === 1 ? "enquiry" : "enquiries"}</p>
           </div>
         </div>
         <a className="btn dash-edit" href={`/${profile.slug}?edit=1`}>Edit profile</a>
@@ -116,6 +117,16 @@ export default function DashboardClient() {
             }}
           >
             Copy link
+          </button>
+          <button
+            className="btn-ghost"
+            type="button"
+            onClick={async () => {
+              await fetch("/api/auth/logout", { method: "POST" });
+              window.location.href = "/";
+            }}
+          >
+            Log out
           </button>
         </div>
       </section>

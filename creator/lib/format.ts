@@ -11,6 +11,7 @@ import type {
   ServiceItem,
 } from "./types";
 import { DEFAULT_FOOTER, DEFAULT_ORDER, DEFAULT_VISIBILITY, SECTION_KEYS } from "./types";
+import { fallbackOrigin } from "./origin";
 
 export function formatDate(iso?: string | null): string {
   if (!iso) return "";
@@ -297,7 +298,7 @@ export function demoFixturesEnabled(): boolean {
 }
 
 export function siteUrl(): string {
-  return (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3001").replace(/\/$/, "");
+  return fallbackOrigin();
 }
 
 export function shareUrl(slug: string, src = "share"): string {

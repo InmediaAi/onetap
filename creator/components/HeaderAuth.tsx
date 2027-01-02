@@ -3,23 +3,46 @@
 import { useEffect, useState } from "react";
 import AuthSheet from "./AuthSheet";
 
-export default function HeaderAuth() {
+export type HeaderSession = {
+  user?: { email: string } | null;
+  next?: string | null;
+  profile?: { slug: string } | null;
+} | null;
+
+export default function HeaderAuth({ initial = null }: { initial?: HeaderSession }) {
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<"signup" | "login">("login");
-  const [session, setSession] = useState<{ next?: string | null; profile?: { slug: string } | null } | null>(null);
+  const [session, setSession] = useState<HeaderSession>(initial);
+  const [ready, setReady] = useState(Boolean(initial));
 
   useEffect(() => {
     void fetch("/api/me/session")
       .then((res) => res.json())
-      .then((data) => setSession(data))
-      .catch(() => setSession({ next: null }));
+      .then((data) => {
+        setSession(data);
+        setReady(true);
+      })
+      .catch(() => {
+        setSession({ next: null });
+        setReady(true);
+      });
   }, []);
 
-  if (session?.profile?.slug) {
+  async function logout() {
+    await fetch("/api/auth/logout", { method: "POST" });
+    window.location.href = "/";
+  }
+
+  if (!ready) return <span className="header-auth-slot" aria-hidden="true" />;
+
+  if (session?.user) {
+    const slug = session.profile?.slug;
     return (
       <div className="header-auth">
-        <a className="quiet" href={`/${session.profile.slug}`}>My page</a>
-        <a className="quiet" href={`/${session.profile.slug}?edit=1`}>Edit</a>
+        {slug ? <a className="quiet" href={`/${slug}`}>My page</a> : null}
+        {slug ? <a className="quiet" href={`/${slug}?edit=1`}>Edit</a> : null}
+        <a className="quiet" href="/dashboard">Dashboard</a>
+        <button className="quiet" type="button" onClick={() => void logout()}>Log out</button>
       </div>
     );
   }

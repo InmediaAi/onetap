@@ -29,7 +29,7 @@ function suggestedDeliverables(): ServiceItem[] {
     {
       id: crypto.randomUUID(),
       name: "UGC video",
-      description: "A short vertical video drafted from the public posts. Edit the details before you publish.",
+      description: "A short vertical video in the style of the public posts.",
       format: "9:16 video",
       deliverables: "One edited video",
       usageRights: "Organic use, to be confirmed",
@@ -43,7 +43,7 @@ function suggestedDeliverables(): ServiceItem[] {
     {
       id: crypto.randomUUID(),
       name: "Editorial stills",
-      description: "A set of still photographs. Edit the count and the usage before you publish.",
+      description: "A set of still photographs for a campaign or lookbook.",
       format: "Still photographs",
       deliverables: "Edited stills",
       usageRights: "Organic use, to be confirmed",

@@ -4,7 +4,7 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { encodeLocalSession, LOCAL_COOKIE, localPreviewEnabled } from "@/lib/auth";
 import { localFindUser } from "@/lib/local-store";
 import { sessionCookieOptions } from "@/lib/supabase/cookie";
-import { claimDraft } from "@/lib/claim";
+import { claimDraft, needsImport } from "@/lib/claim";
 import { getOwnerProfile } from "@/lib/store";
 
 export async function POST(req: Request) {
@@ -29,16 +29,17 @@ export async function POST(req: Request) {
     });
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-    const links = store.get("cp_claim_links")?.value || "";
-    if (data.user?.id && !(await getOwnerProfile(data.user.id))) {
+    const metadata = data.user?.user_metadata?.pending_import;
+    const links = store.get("cp_claim_links")?.value || (typeof metadata === "string" ? metadata : "");
+    let profile = data.user?.id ? await getOwnerProfile(data.user.id) : null;
+    if (data.user?.id && needsImport(profile)) {
       try {
-        await claimDraft(data.user.id, email, links);
+        profile = await claimDraft(data.user.id, email, links);
       } catch (err) {
         console.error("claim after login failed", err instanceof Error ? err.message : "claim failed");
       }
     }
-    const profile = data.user?.id ? await getOwnerProfile(data.user.id) : null;
-    const next = !profile ? "/onboarding" : !profile.showcaseDone ? "/onboarding" : `/${profile.slug}?edit=1`;
+    const next = !profile ? "/onboarding" : profile.showcaseDone || profile.status === "published" ? `/${profile.slug}?edit=1` : "/onboarding";
     const res = NextResponse.json({ next });
     for (const { name, value, options } of pending) res.cookies.set(name, value, sessionCookieOptions(options));
     return res;
@@ -50,7 +51,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Email or password is incorrect." }, { status: 400 });
   }
   const profile = await getOwnerProfile(user.id);
-  const next = !profile || !profile.showcaseDone ? "/onboarding" : `/${profile.slug}?edit=1`;
+  const next = !profile || (!profile.showcaseDone && profile.status !== "published") ? "/onboarding" : `/${profile.slug}?edit=1`;
   const res = NextResponse.json({ next });
   res.cookies.set(LOCAL_COOKIE, encodeLocalSession({ id: user.id, email: user.email }), {
     httpOnly: true,
