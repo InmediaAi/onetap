@@ -39,6 +39,27 @@ export async function dbGetPublic(slug: string): Promise<CreatorProfile | null> 
   return profileFromPublicRow(data as Record<string, unknown>);
 }
 
+export async function dbListPublic(limit = 12): Promise<
+  { slug: string; displayName: string; photoUrl?: string; location?: string; niches: string[]; isDemo: boolean }[]
+> {
+  const client = createAnonSchemaClient() || createServiceClient();
+  if (!client) return [];
+  const { data, error } = await client
+    .from("public_pages")
+    .select("slug, display_name, photo_url, location, niches, is_demo, published_at")
+    .order("published_at", { ascending: false })
+    .limit(limit);
+  if (error || !data) return [];
+  return (data as Record<string, unknown>[]).map((row) => ({
+    slug: typeof row.slug === "string" ? row.slug : "",
+    displayName: typeof row.display_name === "string" ? row.display_name : "",
+    photoUrl: typeof row.photo_url === "string" && row.photo_url ? row.photo_url : undefined,
+    location: typeof row.location === "string" && row.location ? row.location : undefined,
+    niches: Array.isArray(row.niches) ? (row.niches as string[]) : [],
+    isDemo: Boolean(row.is_demo),
+  })).filter((row) => row.slug);
+}
+
 export async function dbRedirect(slug: string): Promise<string | null> {
   const client = createAnonSchemaClient() || createServiceClient();
   if (!client) return null;
