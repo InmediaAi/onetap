@@ -2,6 +2,7 @@ import "server-only";
 import { lookupLinks, metricsFromLookup } from "./fetchers";
 import { isValidSlug, slugify } from "./format";
 import { getOwnerProfile, saveOwnerProfile } from "./store";
+import { linksFromPaste } from "./links";
 import { emptyProfile } from "./types";
 
 export async function claimDraft(userId: string, email: string, text: string) {
@@ -24,9 +25,10 @@ export async function claimDraft(userId: string, email: string, text: string) {
     socials:
       lookup && !("error" in lookup)
         ? lookup.links.map((link) => ({ platform: link.platform, url: link.url, handle: link.handle }))
-        : [],
+        : linksFromPaste(text),
     metrics: lookup && !("error" in lookup) ? metricsFromLookup(lookup) : [],
     suggestions: lookup && !("error" in lookup) ? lookup.suggestions : [],
+    showcaseDone: false,
   });
   return saveOwnerProfile(userId, profile);
 }

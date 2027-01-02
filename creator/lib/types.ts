@@ -4,16 +4,31 @@ export type ProfileStatus = "draft" | "published" | "unpublished";
 export type LayoutPreset = "portfolio_first" | "sponsored_posts";
 export type Availability = "available" | "limited" | "unavailable";
 export type SocialPlatform = "instagram" | "tiktok" | "youtube" | "x" | "threads" | "other";
+export type LinkPlatform =
+  | SocialPlatform
+  | "pinterest"
+  | "linkedin"
+  | "snapchat"
+  | "substack"
+  | "shopmy"
+  | "ltk"
+  | "amazon"
+  | "website"
+  | "custom";
+export const MAX_PROFILE_LINKS = 10;
 export type MediaType = "image" | "video";
 export type WorkKind = "paid" | "gifted" | "sample";
 export type EnquiryStatus = "new" | "read" | "replied" | "archived" | "spam";
+export type ServiceGroup = "ugc" | "sponsored" | "addon";
 
 export const SECTION_KEYS = [
   "brands",
-  "photos",
   "videos",
+  "photos",
+  "gallery",
   "capabilities",
   "audience",
+  "caseStudies",
   "testimonials",
   "services",
   "about",
@@ -23,9 +38,11 @@ export const SECTION_KEYS = [
 export type SectionKey = (typeof SECTION_KEYS)[number];
 
 export interface SocialLink {
-  platform: SocialPlatform;
+  id?: string;
+  platform: LinkPlatform;
   url: string;
   handle?: string;
+  label?: string;
 }
 
 export interface Metric {
@@ -61,6 +78,9 @@ export interface PortfolioItem {
   workKind?: WorkKind;
   durationSeconds?: number;
   visible?: boolean;
+  sourceNote?: string;
+  permalink?: string;
+  instagramMediaId?: string;
 }
 
 export interface ServiceItem {
@@ -75,6 +95,7 @@ export interface ServiceItem {
   usageRights?: string;
   featured?: boolean;
   visible?: boolean;
+  group?: ServiceGroup;
 }
 
 export interface Testimonial {
@@ -83,6 +104,40 @@ export interface Testimonial {
   authorName?: string;
   authorRole?: string;
   brandName?: string;
+  visible?: boolean;
+}
+
+export interface CaseStudy {
+  id: string;
+  brandName: string;
+  title?: string;
+  summary?: string;
+  result?: string;
+  tags: string[];
+  imageUrl?: string;
+  visible?: boolean;
+}
+
+export interface CapabilityBlock {
+  intro?: string;
+  categories?: string;
+  lengths?: string;
+  scripting?: string;
+  formats?: string;
+  delivery?: string;
+  rawFootage?: string;
+}
+
+export interface FooterLink {
+  label: string;
+  href: string;
+}
+
+export interface FooterConfig {
+  privacyHref?: string;
+  termsHref?: string;
+  reportHref?: string;
+  extraLinks?: FooterLink[];
 }
 
 export interface Suggestion {
@@ -94,6 +149,10 @@ export interface Suggestion {
   permalink?: string;
   source: string;
   date: string;
+  likeCount?: number;
+  commentsCount?: number;
+  timestamp?: string;
+  followers?: number;
 }
 
 export interface CreatorProfile {
@@ -107,6 +166,7 @@ export interface CreatorProfile {
   headline?: string;
   photoUrl?: string;
   location?: string;
+  languages: string[];
   niches: string[];
   bio?: string;
   intro?: string;
@@ -117,6 +177,9 @@ export interface CreatorProfile {
   showContactEmail?: boolean;
   about?: string;
   ugcCapabilities: string[];
+  capabilities: CapabilityBlock;
+  ctaPrimary?: string;
+  ctaSecondary?: string;
   layoutPreset: LayoutPreset;
   sectionVisibility: Record<SectionKey, boolean>;
   sectionOrder: SectionKey[];
@@ -127,8 +190,12 @@ export interface CreatorProfile {
   videos: PortfolioItem[];
   brands: string[];
   testimonials: Testimonial[];
+  caseStudies: CaseStudy[];
   services: ServiceItem[];
   suggestions?: Suggestion[];
+  footer: FooterConfig;
+  showcaseDone?: boolean;
+  hasUnpublishedChanges?: boolean;
   publishedAt?: string | null;
   updatedAt?: string | null;
 }
@@ -150,8 +217,10 @@ export const DEFAULT_VISIBILITY: Record<SectionKey, boolean> = {
   brands: true,
   photos: true,
   videos: true,
+  gallery: true,
   capabilities: true,
   audience: true,
+  caseStudies: true,
   testimonials: true,
   services: true,
   about: true,
@@ -159,6 +228,15 @@ export const DEFAULT_VISIBILITY: Record<SectionKey, boolean> = {
 };
 
 export const DEFAULT_ORDER: SectionKey[] = [...SECTION_KEYS];
+
+export const DEFAULT_FOOTER: FooterConfig = {
+  privacyHref: "/privacy",
+  termsHref: "/terms",
+  reportHref: "mailto:privacy@onetapatelier.com?subject=Report%20a%20creator%20profile",
+  extraLinks: [],
+};
+
+export const DEFAULT_CAPABILITIES: CapabilityBlock = {};
 
 export function emptyProfile(partial?: Partial<CreatorProfile>): CreatorProfile {
   return {
@@ -171,7 +249,6 @@ export function emptyProfile(partial?: Partial<CreatorProfile>): CreatorProfile 
     layoutPreset: "portfolio_first",
     sectionVisibility: { ...DEFAULT_VISIBILITY },
     sectionOrder: [...DEFAULT_ORDER],
-    socials: [],
     metrics: [],
     photos: [],
     videos: [],
@@ -180,6 +257,12 @@ export function emptyProfile(partial?: Partial<CreatorProfile>): CreatorProfile 
     services: [],
     suggestions: [],
     showContactEmail: false,
+    showcaseDone: false,
     ...partial,
+    languages: partial?.languages ?? [],
+    capabilities: { ...DEFAULT_CAPABILITIES, ...(partial?.capabilities || {}) },
+    footer: { ...DEFAULT_FOOTER, ...(partial?.footer || {}), extraLinks: partial?.footer?.extraLinks ?? [] },
+    caseStudies: partial?.caseStudies ?? [],
+    socials: partial?.socials ?? [],
   };
 }

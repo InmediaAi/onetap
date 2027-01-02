@@ -44,7 +44,7 @@ export async function POST(req: Request) {
       }
     }
     const res = NextResponse.json({
-      next: data.session ? "/editor" : "/login",
+      next: data.session ? "/onboarding" : "/login",
       needsConfirmation: !data.session,
       message: data.session ? undefined : "Check your email to confirm the account, then log in to finish the profile.",
     });
@@ -61,7 +61,7 @@ export async function POST(req: Request) {
   try {
     const user = await localCreateUser(email, password);
     await claimDraft(user.id, email, text);
-    const res = NextResponse.json({ next: "/editor" });
+    const res = NextResponse.json({ next: "/onboarding" });
     res.cookies.set(LOCAL_COOKIE, encodeLocalSession({ id: user.id, email }), {
       httpOnly: true,
       sameSite: "lax",

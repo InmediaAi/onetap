@@ -120,7 +120,7 @@ async function fetchInstagram(parsed: ParsedHandle): Promise<LookupLink> {
       note: "That Instagram handle could not be read. Add the details yourself.",
     };
   }
-  const fields = `business_discovery.username(${handle}){username,name,biography,profile_picture_url,followers_count,follows_count,media_count,website,media.limit(12){caption,media_type,media_url,thumbnail_url,permalink,timestamp,like_count,comments_count}}`;
+  const fields = `business_discovery.username(${handle}){username,name,biography,profile_picture_url,followers_count,follows_count,media_count,website,media.limit(24){id,caption,media_type,media_url,thumbnail_url,permalink,timestamp,like_count,comments_count}}`;
   const url = new URL(`https://graph.facebook.com/v27.0/${accountId}`);
   url.searchParams.set("fields", fields);
   try {
@@ -175,16 +175,18 @@ async function fetchInstagram(parsed: ParsedHandle): Promise<LookupLink> {
       const avg = rates.reduce((sum, value) => sum + value, 0) / rates.length;
       fieldsOut.push(field("Average engagement rate", `${avg.toFixed(2)}%`, source));
     }
-    const suggestions: Suggestion[] = media.slice(0, 12).flatMap((item, index) => {
+    const suggestions: Suggestion[] = media.slice(0, 24).flatMap((item, index) => {
       const permalink = /^https:\/\/(www\.)?instagram\.com\//.test(String(item.permalink || ""))
         ? String(item.permalink)
         : "";
       const thumbnailUrl = safeInstagramMediaUrl(item.thumbnail_url || item.media_url);
       const mediaUrl = safeInstagramMediaUrl(item.media_url);
       if (!permalink && !thumbnailUrl && !mediaUrl) return [];
+      const likes = Number(item.like_count);
+      const comments = Number(item.comments_count);
       return [
         {
-          id: `ig-${index}`,
+          id: String(item.id || `ig-${index}`),
           caption: String(item.caption || "Recent post").slice(0, 120),
           mediaType: String(item.media_type || ""),
           mediaUrl,
@@ -192,6 +194,10 @@ async function fetchInstagram(parsed: ParsedHandle): Promise<LookupLink> {
           permalink,
           source,
           date,
+          likeCount: Number.isFinite(likes) ? likes : undefined,
+          commentsCount: Number.isFinite(comments) ? comments : undefined,
+          timestamp: item.timestamp ? String(item.timestamp) : undefined,
+          followers: followers || undefined,
         },
       ];
     });

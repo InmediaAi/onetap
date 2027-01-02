@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
 import { isValidSlug } from "@/lib/format";
-import { getOwnerProfile, saveOwnerProfile } from "@/lib/store";
+import { getOwnerProfile, saveOwnerDraft } from "@/lib/store";
+import { sanitizeLinks } from "@/lib/links";
 import type { CreatorProfile } from "@/lib/types";
 
 export async function GET() {
@@ -24,7 +25,12 @@ export async function PUT(req: Request) {
     source: metric.source === "verified_connected_account" ? "self_reported" : metric.source,
   }));
   try {
-    const saved = await saveOwnerProfile(user.id, { ...body.profile, metrics, userId: user.id });
+    const saved = await saveOwnerDraft(user.id, {
+      ...body.profile,
+      metrics,
+      socials: sanitizeLinks(body.profile.socials),
+      userId: user.id,
+    });
     return NextResponse.json({ profile: saved });
   } catch (err) {
     return NextResponse.json({ error: err instanceof Error ? err.message : "Could not save." }, { status: 400 });

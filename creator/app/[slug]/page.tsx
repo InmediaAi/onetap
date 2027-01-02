@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import PublicProfile from "@/components/PublicProfile";
-import { getPublicProfile, recordView } from "@/lib/store";
+import ProfilePage from "@/components/profile/ProfilePage";
+import { getSessionUser } from "@/lib/auth";
+import { siteUrl } from "@/lib/format";
+import { getOwnerProfile, getPublicProfile, recordView } from "@/lib/store";
+import "../profile.css";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
@@ -23,13 +26,20 @@ export default async function PublicPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ src?: string }>;
+  searchParams: Promise<{ src?: string; edit?: string }>;
 }) {
   const { slug } = await params;
   const { src } = await searchParams;
   const result = await getPublicProfile(slug);
   if (result.redirectTo) redirect(`/${result.redirectTo}${src ? `?src=${encodeURIComponent(src)}` : ""}`);
-  if (!result.profile) notFound();
-  if (!result.profile.isDemo) await recordView(result.profile.slug, src);
-  return <PublicProfile profile={result.profile} source={src} />;
+
+  const user = await getSessionUser();
+  const owner = user ? await getOwnerProfile(user.id) : null;
+  const isOwner = Boolean(owner && owner.slug === slug);
+
+  const profile = isOwner && owner ? owner : result.profile;
+  if (!profile) notFound();
+  if (!profile.isDemo && profile.status === "published") await recordView(profile.slug, src);
+
+  return <ProfilePage initial={profile} source={src} isOwner={isOwner} shareBase={siteUrl()} />;
 }

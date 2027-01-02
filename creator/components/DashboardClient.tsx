@@ -60,7 +60,7 @@ export default function DashboardClient() {
         >
           {copied ? "Copied" : "Copy link"}
         </button>
-        <a className="btn-ghost" href="/editor">Edit profile</a>
+        <a className="btn-ghost" href={`/${profile.slug}?edit=1`}>Edit profile</a>
         <a className="btn-ghost" href={`/${profile.slug}/media-kit`}>Media kit</a>
         <a className="btn-ghost" href={`/${profile.slug}`}>Open public page</a>
       </div>

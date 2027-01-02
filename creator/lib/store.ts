@@ -6,8 +6,10 @@ import {
   dbGetPublic,
   dbInsertEnquiry,
   dbListEnquiries,
+  dbPublishOwner,
   dbRecordView,
   dbRedirect,
+  dbSaveDraft,
   dbSaveOwner,
   dbSchemaReady,
   dbUpdateEnquiry,
@@ -60,6 +62,30 @@ export async function saveOwnerProfile(userId: string, profile: CreatorProfile):
   const next = { ...profile, userId };
   if (await useDatabase()) return dbSaveOwner(userId, next);
   return localSave(next);
+}
+
+export async function saveOwnerDraft(userId: string, profile: CreatorProfile): Promise<CreatorProfile> {
+  const next = { ...profile, userId, hasUnpublishedChanges: true };
+  if (await useDatabase()) return dbSaveDraft(userId, next);
+  const current = await localGetOwner(userId);
+  return localSave({
+    ...next,
+    status: current?.status || next.status,
+    publishedAt: current?.publishedAt ?? next.publishedAt,
+  });
+}
+
+export async function publishOwnerProfile(userId: string): Promise<CreatorProfile> {
+  if (await useDatabase()) return dbPublishOwner(userId);
+  const profile = await localGetOwner(userId);
+  if (!profile) throw new Error("No profile yet.");
+  return localSave({
+    ...profile,
+    status: "published",
+    publishedAt: new Date().toISOString(),
+    hasUnpublishedChanges: false,
+    showcaseDone: true,
+  });
 }
 
 export async function addEnquiry(slug: string, enquiry: Omit<Enquiry, "id" | "status" | "createdAt">) {

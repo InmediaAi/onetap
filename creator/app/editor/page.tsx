@@ -1,12 +1,12 @@
-import Link from "next/link";
-import EditorClient from "@/components/EditorClient";
-import SiteHeader from "@/components/SiteHeader";
+import { redirect } from "next/navigation";
+import { getSessionUser } from "@/lib/auth";
+import { getOwnerProfile } from "@/lib/store";
 
-export default function EditorPage() {
-  return (
-    <>
-      <SiteHeader right={<Link className="quiet" href="/dashboard">Dashboard</Link>} />
-      <EditorClient />
-    </>
-  );
+export default async function EditorPage() {
+  const user = await getSessionUser();
+  if (!user) redirect("/login");
+  const profile = await getOwnerProfile(user.id);
+  if (!profile) redirect("/onboarding");
+  if (!profile.showcaseDone) redirect("/onboarding");
+  redirect(`/${profile.slug}?edit=1`);
 }
