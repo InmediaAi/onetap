@@ -5,12 +5,14 @@ import { authCallbackUrl, browserOrigin } from "@/lib/redirect";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 
 type Mode = "signup" | "login";
+type View = "form" | "check" | "recover" | "recover-sent";
 
 export default function AuthSheet({
   open,
   mode,
   claimText,
   nextPath,
+  notice,
   onClose,
   onMode,
 }: {
@@ -18,6 +20,7 @@ export default function AuthSheet({
   mode: Mode;
   claimText?: string;
   nextPath?: string;
+  notice?: string;
   onClose: () => void;
   onMode: (mode: Mode) => void;
 }) {
@@ -29,7 +32,7 @@ export default function AuthSheet({
   const [error, setError] = useState("");
   const [fieldError, setFieldError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [checkEmail, setCheckEmail] = useState(false);
+  const [view, setView] = useState<View>("form");
   const [resent, setResent] = useState(false);
 
   useEffect(() => {
@@ -45,9 +48,10 @@ export default function AuthSheet({
 
   useEffect(() => {
     if (!open) return;
-    setError("");
+    setError(notice || "");
     setFieldError("");
-    setCheckEmail(false);
+    setView("form");
+    setResent(false);
     const timer = window.setTimeout(() => emailRef.current?.focus(), 40);
     function onKey(event: KeyboardEvent) {
       if (event.key === "Escape") onClose();
@@ -59,7 +63,7 @@ export default function AuthSheet({
       window.removeEventListener("keydown", onKey);
       document.body.style.overflow = "";
     };
-  }, [open, onClose, mode]);
+  }, [open, onClose, mode, notice]);
 
   if (!open) return null;
   const next = nextPath || (mode === "signup" || claimText ? "/onboarding" : "/dashboard");
@@ -68,6 +72,10 @@ export default function AuthSheet({
     if (!email.includes("@")) {
       setFieldError("Enter a valid email.");
       return false;
+    }
+    if (view === "recover") {
+      setFieldError("");
+      return true;
     }
     if (mode === "signup" && password.length < 8) {
       setFieldError("Use at least 8 characters.");
@@ -87,6 +95,20 @@ export default function AuthSheet({
     setBusy(true);
     setError("");
     try {
+      if (view === "recover") {
+        const res = await fetch("/api/auth/recover", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          setError(String(data.error || "Could not continue."));
+          return;
+        }
+        setView("recover-sent");
+        return;
+      }
       if (claimText) sessionStorage.setItem("cp_claim_links", claimText);
       const res = await fetch(mode === "signup" ? "/api/auth/signup" : "/api/auth/login", {
         method: "POST",
@@ -106,7 +128,7 @@ export default function AuthSheet({
         return;
       }
       if (data.needsConfirmation) {
-        setCheckEmail(true);
+        setView("check");
         return;
       }
       window.location.href = data.next || next;
@@ -145,18 +167,32 @@ export default function AuthSheet({
   }
 
   async function resend() {
-    const sb = createBrowserSupabase();
-    if (!sb) return;
     setBusy(true);
-    const { error: resendError } = await sb.auth.resend({
-      type: "signup",
-      email,
-      options: { emailRedirectTo: authCallbackUrl(browserOrigin(), "/onboarding") },
-    });
-    setBusy(false);
-    if (resendError) setError(resendError.message);
-    else setResent(true);
+    setError("");
+    try {
+      const res = await fetch("/api/auth/resend", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(String(data.error || "Could not send the email."));
+        return;
+      }
+      setResent(true);
+    } catch {
+      setError("Could not send the email.");
+    } finally {
+      setBusy(false);
+    }
   }
+
+  const title =
+    view === "check" ? "Check your email"
+      : view === "recover" || view === "recover-sent" ? "Reset your password"
+        : mode === "signup" ? "Create your page"
+          : "Welcome back";
 
   return (
     <div className="auth-scrim" onClick={onClose}>
@@ -169,32 +205,52 @@ export default function AuthSheet({
           </div>
           <button className="quiet" type="button" onClick={onClose}>Close</button>
         </div>
-        <h2 id={titleId}>{checkEmail ? "Check your email" : mode === "signup" ? "Create your page" : "Welcome back"}</h2>
-        {checkEmail ? (
+        <h2 id={titleId}>{title}</h2>
+        {view === "check" ? (
           <div className="confirm-state">
             <p>We sent a confirmation link to <strong>{email}</strong>. Open it to continue. You will land back on this creator site.</p>
             <p className="source">Check spam if it is not there in a minute.</p>
             <div className="field-error" role={error ? "alert" : undefined}>{error}</div>
             <button className="btn" type="button" disabled={busy} onClick={() => void resend()}>{resent ? "Sent again" : busy ? "Sending" : "Resend email"}</button>
-            <button className="btn-ghost" type="button" onClick={() => { setCheckEmail(false); onMode("login"); }}>I already confirmed</button>
+            <button className="btn-ghost" type="button" onClick={() => { setView("form"); onMode("login"); }}>I already confirmed</button>
+          </div>
+        ) : view === "recover-sent" ? (
+          <div className="confirm-state">
+            <p>If that email has an account, we sent a reset link. Open it to choose a new password.</p>
+            <button className="btn" type="button" onClick={() => { setView("form"); onMode("login"); }}>Back to log in</button>
           </div>
         ) : (
           <form onSubmit={submit} noValidate>
             <label className="field-label" htmlFor="auth-email">Email</label>
             <input ref={emailRef} className="field" id="auth-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-            <label className="field-label" htmlFor="auth-password">Password</label>
-            <div className="password-row">
-              <input className="field" id="auth-password" type={showPassword ? "text" : "password"} autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} />
-              <button className="quiet" type="button" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword((value) => !value)}>
-                {showPassword ? "Hide" : "Show"}
-              </button>
-            </div>
+            {view === "recover" ? null : (
+              <>
+                <label className="field-label" htmlFor="auth-password">Password</label>
+                <div className="password-row">
+                  <input className="field" id="auth-password" type={showPassword ? "text" : "password"} autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} />
+                  <button className="quiet" type="button" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword((value) => !value)}>
+                    {showPassword ? "Hide" : "Show"}
+                  </button>
+                </div>
+              </>
+            )}
             <p className="source">One account for OneTap Atelier and your creator page. We never ask for your Instagram password.</p>
             <div className="field-error" role={fieldError || error ? "alert" : undefined}>{fieldError || error}</div>
             <div className="auth-actions">
-              <button className="btn" type="submit" disabled={busy}>{busy ? "Please wait" : mode === "signup" ? "Create account" : "Log in"}</button>
-              <button className="btn-ghost" type="button" disabled={busy} onClick={() => void oauth("google")}>Continue with Google</button>
-              <button className="btn-ghost" type="button" disabled={busy} onClick={() => void oauth("apple")}>Continue with Apple</button>
+              <button className="btn" type="submit" disabled={busy}>
+                {busy ? "Please wait" : view === "recover" ? "Send reset link" : mode === "signup" ? "Create account" : "Log in"}
+              </button>
+              {view === "recover" ? (
+                <button className="btn-ghost" type="button" onClick={() => setView("form")}>Back to log in</button>
+              ) : (
+                <>
+                  {mode === "login" ? (
+                    <button className="quiet" type="button" onClick={() => { setView("recover"); setError(""); setFieldError(""); }}>Forgot password?</button>
+                  ) : null}
+                  <button className="btn-ghost" type="button" disabled={busy} onClick={() => void oauth("google")}>Continue with Google</button>
+                  <button className="btn-ghost" type="button" disabled={busy} onClick={() => void oauth("apple")}>Continue with Apple</button>
+                </>
+              )}
             </div>
           </form>
         )}

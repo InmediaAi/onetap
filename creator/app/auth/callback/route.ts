@@ -66,7 +66,8 @@ export async function GET(req: Request) {
     }
   }
 
-  if (profile && (profile.showcaseDone || profile.status === "published")) next = `/${profile.slug}?edit=1`;
+  if (otpType === "recovery" || next === "/reset-password") next = "/reset-password";
+  else if (profile && (profile.showcaseDone || profile.status === "published")) next = `/${profile.slug}?edit=1`;
   else next = "/onboarding";
 
   const dest = popup ? `/auth/complete?next=${encodeURIComponent(next)}` : next;

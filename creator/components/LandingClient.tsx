@@ -170,6 +170,7 @@ export default function LandingClient({
   const [lookup, setLookup] = useState<Lookup | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
   const [authMode, setAuthMode] = useState<"signup" | "login">("signup");
+  const [authNotice, setAuthNotice] = useState("");
   const [sessionNext, setSessionNext] = useState<string | null>(null);
   const previewRef = useRef<HTMLElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -187,7 +188,7 @@ export default function LandingClient({
       setAuthOpen(true);
     }
     if (params.get("confirm") === "failed") {
-      setError("The confirmation link did not finish signing you in. Log in with the same email.");
+      setAuthNotice("The confirmation link did not finish signing you in. Log in with the same email.");
       setAuthMode("login");
       setAuthOpen(true);
     }
@@ -555,6 +556,7 @@ export default function LandingClient({
         mode={authMode}
         claimText={text}
         nextPath="/onboarding"
+        notice={authNotice}
         onClose={() => setAuthOpen(false)}
         onMode={setAuthMode}
       />

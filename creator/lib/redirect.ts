@@ -1,6 +1,6 @@
 import { fallbackOrigin } from "./origin";
 
-const ALLOWED_NEXT = [/^\/$/, /^\/onboarding$/, /^\/dashboard$/, /^\/editor$/, /^\/[a-z0-9]+(?:-[a-z0-9]+)*(?:\?edit=1)?$/];
+const ALLOWED_NEXT = [/^\/$/, /^\/onboarding$/, /^\/dashboard$/, /^\/editor$/, /^\/reset-password$/, /^\/[a-z0-9]+(?:-[a-z0-9]+)*(?:\?edit=1)?$/];
 
 export function safeNextPath(value?: string | null, fallback = "/dashboard"): string {
   const next = (value || "").trim();
