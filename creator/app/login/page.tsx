@@ -1,29 +1,20 @@
-"use client";
-
-import { useEffect, useState } from "react";
-import AuthSheet from "@/components/AuthSheet";
+import { redirect } from "next/navigation";
+import LoginPanel from "@/components/LoginPanel";
 import SiteHeader from "@/components/SiteHeader";
+import { getSessionUser } from "@/lib/auth";
+import { getOwnerProfile } from "@/lib/store";
 
-export default function LoginPage() {
-  const [mode, setMode] = useState<"signup" | "login">("login");
-
-  useEffect(() => {
-    void fetch("/api/me/session")
-      .then((res) => res.json())
-      .then((data) => {
-        if (data?.user) window.location.replace(data.next || "/dashboard");
-      })
-      .catch(() => undefined);
-  }, []);
-
+export default async function LoginPage() {
+  const user = await getSessionUser();
+  if (user) {
+    const profile = await getOwnerProfile(user.id);
+    if (profile && (profile.showcaseDone || profile.status === "published")) redirect(`/${profile.slug}?edit=1`);
+    redirect("/onboarding");
+  }
   return (
     <>
       <SiteHeader />
-      <main className="wrap" style={{ padding: "48px 20px 80px", maxWidth: 520 }}>
-        <h1>Log in</h1>
-        <p className="source">Stay on this creator site. Sign-in opens here.</p>
-      </main>
-      <AuthSheet open mode={mode} onClose={() => { window.location.href = "/"; }} onMode={setMode} />
+      <LoginPanel />
     </>
   );
 }
