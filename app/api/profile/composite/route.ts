@@ -113,9 +113,11 @@ export async function POST(req: Request) {
       });
     if (up.error) throw new Error(up.error.message);
 
-    await sb
+    // model_url is system-derived and not client-writable after column grants.
+    await svc
       .from("profiles")
-      .upsert({ user_id: user.id, email: user.email, model_url: path }, { onConflict: "user_id" });
+      .update({ model_url: path, updated_at: new Date().toISOString() })
+      .eq("user_id", user.id);
 
     const { data: signedOut } = await sb.storage
       .from("avatars")

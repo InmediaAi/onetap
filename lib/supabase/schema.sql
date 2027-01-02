@@ -1127,3 +1127,6 @@ drop policy if exists "public read reel showcase" on reel_showcase;
 create policy "public read reel showcase"
   on reel_showcase for select
   using (true);
+
+-- Security hardening after this snapshot lives in supabase/migrations/.
+-- Do not re-run this file as a substitute for those migrations.

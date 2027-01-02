@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { checkAdmin } from "@/lib/admin/auth";
+import { requireAdmin } from "@/lib/admin/auth";
 import { uploadProductImageBytes } from "@/lib/storage/productImages";
 
 export const runtime = "nodejs";
@@ -14,10 +14,10 @@ export const maxDuration = 30;
  */
 export async function POST(req: Request) {
   try {
-    const body = await req.json();
-    if (!checkAdmin(body?.password)) {
+    if (!(await requireAdmin(req))) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+    const body = await req.json();
 
     const dataUrl = typeof body?.dataUrl === "string" ? body.dataUrl : "";
     const m = /^data:(image\/[a-z0-9.+-]+);base64,(.+)$/i.exec(dataUrl);

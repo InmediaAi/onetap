@@ -1,5 +1,7 @@
 "use client";
 
+import { adminFetch } from "@/lib/admin/client";
+
 import { useCallback, useEffect, useState } from "react";
 import { useToast } from "@/components/admin/Toast";
 
@@ -7,21 +9,19 @@ import { useToast } from "@/components/admin/Toast";
  * Edit the "See your pieces in action" showcase clips shown on /partners.
  * One public video URL per line. Stored in partner_config (singleton).
  */
-export default function PartnerShowcaseAdmin({ password }: { password: string }) {
+export default function PartnerShowcaseAdmin() {
   const toast = useToast();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch("/api/admin/partner-showcase", {
-        headers: { "x-admin-password": password },
-      });
+      const res = await adminFetch("/api/admin/partner-showcase");
       if (res.ok) setText(((await res.json()).urls ?? []).join("\n"));
     } catch {
       /* ignore */
     }
-  }, [password]);
+  }, []);
 
   useEffect(() => {
     void load();
@@ -34,10 +34,10 @@ export default function PartnerShowcaseAdmin({ password }: { password: string })
       .map((s) => s.trim())
       .filter(Boolean);
     try {
-      const res = await fetch("/api/admin/partner-showcase", {
+      const res = await adminFetch("/api/admin/partner-showcase", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password, urls }),
+        body: JSON.stringify({ urls }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data?.error || "Could not save.");

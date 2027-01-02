@@ -1,5 +1,7 @@
 "use client";
 
+import { adminFetch } from "@/lib/admin/client";
+
 import { useCallback, useEffect, useState } from "react";
 import { useToast } from "@/components/admin/Toast";
 
@@ -53,7 +55,7 @@ const parseFaq = (s: string) =>
     })
     .filter((f): f is { q: string; a: string } => Boolean(f && f.q && f.a));
 
-export default function GuidesAdmin({ password }: { password: string }) {
+export default function GuidesAdmin() {
   const toast = useToast();
   const [list, setList] = useState<GuideRow[]>([]);
   const [d, setD] = useState<Draft>(EMPTY);
@@ -66,10 +68,10 @@ export default function GuidesAdmin({ password }: { password: string }) {
     if (!aiTerm.trim()) return;
     setAiBusy(true);
     try {
-      const res = await fetch("/api/admin/guides/generate", {
+      const res = await adminFetch("/api/admin/guides/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password, term: aiTerm.trim() }),
+        body: JSON.stringify({ term: aiTerm.trim() }),
       });
       const j = await res.json().catch(() => ({}));
       if (res.ok) {
@@ -87,10 +89,10 @@ export default function GuidesAdmin({ password }: { password: string }) {
   async function seedQueue() {
     setAiBusy(true);
     try {
-      const res = await fetch("/api/admin/guides/generate", {
+      const res = await adminFetch("/api/admin/guides/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password, seed: true }),
+        body: JSON.stringify({ seed: true }),
       });
       const j = await res.json().catch(() => ({}));
       if (res.ok) toast.success(`Seeded ${j.seeded ?? 0} keyword topics.`);
@@ -102,14 +104,14 @@ export default function GuidesAdmin({ password }: { password: string }) {
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch("/api/admin/guides", { headers: { "x-admin-password": password } });
+      const res = await adminFetch("/api/admin/guides");
       if (!res.ok) return;
       const j = await res.json();
       setList(j.guides ?? []);
     } catch {
       /* ignore */
     }
-  }, [password]);
+  }, []);
 
   useEffect(() => {
     load();
@@ -118,7 +120,7 @@ export default function GuidesAdmin({ password }: { password: string }) {
   const set = (patch: Partial<Draft>) => setD((p) => ({ ...p, ...patch }));
 
   async function editRow(id: string) {
-    const res = await fetch("/api/admin/guides", { headers: { "x-admin-password": password } });
+    const res = await adminFetch("/api/admin/guides");
     const j = await res.json().catch(() => ({ guides: [] }));
     // The admin list endpoint returns full guides; find the one clicked.
     const g = (j.guides ?? []).find((x: { id: string }) => x.id === id);
@@ -146,11 +148,10 @@ export default function GuidesAdmin({ password }: { password: string }) {
     }
     setBusy(true);
     try {
-      const res = await fetch("/api/admin/guides", {
+      const res = await adminFetch("/api/admin/guides", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          password,
           guide: {
             slug: d.slug,
             title: d.title,
@@ -181,10 +182,10 @@ export default function GuidesAdmin({ password }: { password: string }) {
   async function del(id: string) {
     setBusy(true);
     try {
-      const res = await fetch("/api/admin/guides", {
+      const res = await adminFetch("/api/admin/guides", {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password, id }),
+        body: JSON.stringify({ id }),
       });
       if (res.ok) {
         toast.success("Guide deleted.");

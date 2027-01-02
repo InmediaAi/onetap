@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { checkAdmin } from "@/lib/admin/auth";
+import { requireAdmin } from "@/lib/admin/auth";
 import { createServiceClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
@@ -8,7 +8,7 @@ const MAX_URLS = 12;
 
 /** GET - current /reel showcase clip URLs. Password via header. */
 export async function GET(req: Request) {
-  if (!checkAdmin(req.headers.get("x-admin-password"))) {
+  if (!(await requireAdmin(req))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const db = createServiceClient();
@@ -25,7 +25,7 @@ export async function GET(req: Request) {
 /** POST - replace the /reel showcase clip URLs. Body: { password, urls: string[] }. */
 export async function POST(req: Request) {
   const body = await req.json().catch(() => ({}));
-  if (!checkAdmin(body?.password)) {
+  if (!(await requireAdmin(req))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const urls = Array.isArray(body?.urls)

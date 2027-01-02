@@ -11,8 +11,8 @@ import { useEffect, useRef } from "react";
  * (App Router SPA navigations don't reload the page, so the initial snippet's
  * single pageview must be re-fired on each client-side navigation).
  *
- * IDs are public, client-side values from env (with the configured defaults).
- * Each tag renders only when its id is set.
+ * IDs are public, client-side values from env only. Each tag renders only when
+ * its id is set.
  *
  * NOTE: GA4 is loaded BOTH directly (gtag) and via GTM. If the GTM container
  * also publishes a GA4 config tag for the same property, pageviews double-count
@@ -26,8 +26,8 @@ declare global {
   }
 }
 
-const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID || "GTM-PC7PQBSJ";
-const GA_ID = process.env.NEXT_PUBLIC_GA_ID || "G-ENEMM2LD0B";
+const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID;
+const GA_ID = process.env.NEXT_PUBLIC_GA_ID;
 
 export default function GoogleTags() {
   const pathname = usePathname();

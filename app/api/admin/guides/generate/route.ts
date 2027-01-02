@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
-import { checkAdmin } from "@/lib/admin/auth";
+import { requireAdmin } from "@/lib/admin/auth";
 import { generateDraftFor, seedKeywords } from "@/lib/seo/pipeline";
 import { isTextAiConfigured } from "@/lib/ai/text";
 
@@ -14,7 +14,7 @@ export const maxDuration = 60; // drafting an article can take 20-40s
  */
 export async function POST(req: Request) {
   const body = await req.json().catch(() => ({}));
-  if (!checkAdmin(body?.password)) {
+  if (!(await requireAdmin(req))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

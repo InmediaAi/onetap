@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { checkAdmin } from "@/lib/admin/auth";
+import { requireAdmin } from "@/lib/admin/auth";
 import { createServiceClient } from "@/lib/supabase/server";
 import { SEED_PROMPTS, type PromptId } from "@/lib/ai/prompts";
 import { bustPromptsCache } from "@/lib/ai/getPrompts";
@@ -11,7 +11,7 @@ const PROMPT_IDS = Object.keys(SEED_PROMPTS) as PromptId[];
 /** GET - the editable AI prompts (admin list). Password via header. Seeds any
  *  missing rows so the editor always shows both, even before the DB is seeded. */
 export async function GET(req: Request) {
-  if (!checkAdmin(req.headers.get("x-admin-password"))) {
+  if (!(await requireAdmin(req))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const db = createServiceClient();
@@ -35,7 +35,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    if (!checkAdmin(body?.password)) {
+    if (!(await requireAdmin(req))) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
     const id = body?.id as string;

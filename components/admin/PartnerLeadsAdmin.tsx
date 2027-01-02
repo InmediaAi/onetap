@@ -1,5 +1,7 @@
 "use client";
 
+import { adminFetch } from "@/lib/admin/client";
+
 import { useCallback, useEffect, useState } from "react";
 import { Trash2 } from "lucide-react";
 import { useToast } from "@/components/admin/Toast";
@@ -17,7 +19,7 @@ interface Lead {
 const STATUSES: Lead["status"][] = ["new", "contacted", "closed"];
 
 /** Admin view of brand partner enquiries (from /partners → partner_leads). */
-export default function PartnerLeadsAdmin({ password }: { password: string }) {
+export default function PartnerLeadsAdmin() {
   const toast = useToast();
   const [leads, setLeads] = useState<Lead[]>([]);
   const [loading, setLoading] = useState(true);
@@ -25,14 +27,14 @@ export default function PartnerLeadsAdmin({ password }: { password: string }) {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/admin/partners", { headers: { "x-admin-password": password } });
+      const res = await adminFetch("/api/admin/partners");
       if (res.ok) setLeads((await res.json()).leads ?? []);
     } catch {
       /* ignore */
     } finally {
       setLoading(false);
     }
-  }, [password]);
+  }, []);
 
   useEffect(() => {
     void load();
@@ -40,19 +42,19 @@ export default function PartnerLeadsAdmin({ password }: { password: string }) {
 
   async function setStatus(id: string, status: Lead["status"]) {
     setLeads((ls) => ls.map((l) => (l.id === id ? { ...l, status } : l)));
-    const res = await fetch("/api/admin/partners", {
+    const res = await adminFetch("/api/admin/partners", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ password, id, status }),
+      body: JSON.stringify({ id, status }),
     });
     if (!res.ok) toast.error("Couldn’t update status.");
   }
 
   async function remove(id: string) {
-    const res = await fetch("/api/admin/partners", {
+    const res = await adminFetch("/api/admin/partners", {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ password, id }),
+      body: JSON.stringify({ id }),
     });
     if (res.ok) {
       setLeads((ls) => ls.filter((l) => l.id !== id));

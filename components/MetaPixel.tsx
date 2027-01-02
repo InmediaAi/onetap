@@ -9,8 +9,8 @@ import { useEffect, useRef } from "react";
  * page. The base snippet fires the initial PageView; we re-fire PageView on
  * client-side route changes (App Router SPA navigations don't reload the page).
  *
- * Pixel id from NEXT_PUBLIC_META_PIXEL_ID (falls back to the configured id). The
- * id is a public, client-side value. Renders nothing when no id is set.
+ * Pixel id from NEXT_PUBLIC_META_PIXEL_ID only. The id is a public, client-side
+ * value. Renders nothing when no id is set.
  */
 
 declare global {
@@ -19,7 +19,7 @@ declare global {
   }
 }
 
-const PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID || "2075924653360905";
+const PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID;
 
 export default function MetaPixel() {
   const pathname = usePathname();

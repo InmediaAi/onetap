@@ -1,15 +1,25 @@
 import { NextResponse } from "next/server";
-import { createReadClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
 
-/** Public read of a saved look (anon; generated_looks has a public-read policy). */
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Public share payload for /look/[id]. Uses the service role so generated_looks
+ * can stay owner-only at RLS. Returns only the fields the share page needs.
+ */
 export async function GET(
   _req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const db = createReadClient();
+  if (!UUID_RE.test(id)) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+
+  const db = createServiceClient();
   if (!db) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
   const { data } = await db

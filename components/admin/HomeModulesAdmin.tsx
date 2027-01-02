@@ -1,5 +1,7 @@
 "use client";
 
+import { adminFetch } from "@/lib/admin/client";
+
 import { useCallback, useEffect, useState } from "react";
 import { useToast } from "@/components/admin/Toast";
 
@@ -27,16 +29,14 @@ interface Row {
   poster_url: string | null;
 }
 
-export default function HomeModulesAdmin({ password }: { password: string }) {
+export default function HomeModulesAdmin() {
   const toast = useToast();
   const [modules, setModules] = useState<ModuleDraft[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch("/api/admin/home-modules", {
-        headers: { "x-admin-password": password },
-      });
+      const res = await adminFetch("/api/admin/home-modules");
       if (!res.ok) return;
       const d = await res.json();
       setModules(
@@ -52,7 +52,7 @@ export default function HomeModulesAdmin({ password }: { password: string }) {
     } catch {
       /* ignore */
     }
-  }, [password]);
+  }, []);
 
   useEffect(() => {
     void load();
@@ -65,10 +65,10 @@ export default function HomeModulesAdmin({ password }: { password: string }) {
   async function save(m: ModuleDraft) {
     setBusy(m.id);
     try {
-      const res = await fetch("/api/admin/home-modules", {
+      const res = await adminFetch("/api/admin/home-modules", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password, module: m }),
+        body: JSON.stringify({ module: m }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data?.error || "Could not save.");

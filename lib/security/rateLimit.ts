@@ -36,7 +36,7 @@ export const LIMITS = {
   profile: { name: "profile", limit: 40, windowSec: 300 },
   // Public partner-enquiry form (＋ existing honeypot).
   partners: { name: "partners", limit: 5, windowSec: 600 },
-  // Admin password check — brute-force defense.
+  // Admin password-fallback check — brute-force defense.
   adminAuth: { name: "admin-auth", limit: 10, windowSec: 900 },
   // Admin URL scrape — fetches arbitrary external URLs.
   scrape: { name: "admin-scrape", limit: 20, windowSec: 600 },

@@ -1,5 +1,7 @@
 "use client";
 
+import { adminFetch } from "@/lib/admin/client";
+
 import { useCallback, useEffect, useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { useToast } from "@/components/admin/Toast";
@@ -22,7 +24,7 @@ function slug(s: string): string {
  * Campaign deeplink builder. Pick products + campaign/source/medium → generates
  * ready-to-paste /try/<id>?utm_* URLs (one per product). Pure client; no DB.
  */
-export default function CampaignLinks({ password }: { password: string }) {
+export default function CampaignLinks() {
   const toast = useToast();
   const [items, setItems] = useState<Item[]>([]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -33,9 +35,7 @@ export default function CampaignLinks({ password }: { password: string }) {
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch("/api/admin/products", {
-        headers: { "x-admin-password": password },
-      });
+      const res = await adminFetch("/api/admin/products");
       if (res.ok) {
         const d = await res.json();
         setItems((d.products ?? []).map((p: Item) => ({ id: p.id, brand: p.brand, name: p.name })));
@@ -43,7 +43,7 @@ export default function CampaignLinks({ password }: { password: string }) {
     } catch {
       /* ignore */
     }
-  }, [password]);
+  }, []);
 
   useEffect(() => {
     void load();

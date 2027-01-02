@@ -17,6 +17,8 @@ import ReelShowcaseAdmin from "@/components/admin/ReelShowcaseAdmin";
 import OnboardingReelsAdmin from "@/components/admin/OnboardingReelsAdmin";
 import CampaignManager from "@/components/admin/CampaignManager";
 import { useToast } from "@/components/admin/Toast";
+import { adminFetch, setAdminFallbackPassword } from "@/lib/admin/client";
+import { signInWithProvider, signOut } from "@/lib/auth/client";
 import { formatPrice, type Product } from "@/lib/data/products";
 import { campaignUrl } from "@/lib/data/links";
 import {
@@ -83,7 +85,10 @@ export default function AdminPage() {
 
   const [password, setPassword] = useState("");
   const [authed, setAuthed] = useState(false);
+  const [authReady, setAuthReady] = useState(false);
+  const [authMode, setAuthMode] = useState<"allowlist" | "password-fallback" | "disabled">("allowlist");
   const [authErr, setAuthErr] = useState("");
+  const [signedInBlocked, setSignedInBlocked] = useState(false);
   const [tab, setTab] = useState<
     "pieces" | "packages" | "campaigns" | "prompts" | "partners" | "home" | "guides"
   >("pieces");
@@ -99,9 +104,9 @@ export default function AdminPage() {
   const [catFilter, setCatFilter] = useState(""); // "" = all categories
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
 
-  const loadRecent = useCallback(async (pw: string) => {
+  const loadRecent = useCallback(async () => {
     try {
-      const res = await fetch("/api/admin/products", { headers: { "x-admin-password": pw } });
+      const res = await adminFetch("/api/admin/products");
       if (res.ok) setRecent((await res.json()).products ?? []);
     } catch {
       /* ignore */
@@ -109,8 +114,37 @@ export default function AdminPage() {
   }, []);
 
   useEffect(() => {
-    if (authed) loadRecent(password);
-  }, [authed, password, loadRecent]);
+    let active = true;
+    adminFetch("/api/admin/auth")
+      .then(async (res) => {
+        const data = await res.json().catch(() => ({}));
+        if (!active) return;
+        if (res.ok && data?.ok) {
+          setAuthed(true);
+          setAuthMode(data.mode === "password-fallback" ? "password-fallback" : "allowlist");
+        } else if (data?.mode === "password-fallback") {
+          setAuthMode("password-fallback");
+        } else if (res.status === 403) {
+          setAuthMode("allowlist");
+          setSignedInBlocked(true);
+          setAuthErr(data?.error || "This account is not on the admin allowlist.");
+        } else if (res.status === 503) {
+          setAuthMode("disabled");
+          setAuthErr(data?.error || "Admin is not configured.");
+        } else {
+          setAuthMode("allowlist");
+        }
+      })
+      .catch(() => active && setAuthErr("Could not check admin access."))
+      .finally(() => active && setAuthReady(true));
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (authed) loadRecent();
+  }, [authed, loadRecent]);
 
   async function authenticate(e: React.FormEvent) {
     e.preventDefault();
@@ -121,10 +155,22 @@ export default function AdminPage() {
       body: JSON.stringify({ password }),
     });
     if (res.ok) {
+      setAdminFallbackPassword(password);
       setAuthed(true);
       toast.success("Signed in.");
     } else {
       const msg = (await res.json().catch(() => ({})))?.error || "Incorrect password";
+      setAuthErr(msg);
+      toast.error(msg);
+    }
+  }
+
+  async function signInAdmin(provider: "google" | "apple") {
+    setAuthErr("");
+    try {
+      await signInWithProvider(provider, "/admin");
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "Sign-in failed";
       setAuthErr(msg);
       toast.error(msg);
     }
@@ -167,10 +213,10 @@ export default function AdminPage() {
   /** Delete a piece (after one inline confirmation). */
   async function deleteProduct(p: Product) {
     try {
-      const res = await fetch("/api/admin/products", {
+      const res = await adminFetch("/api/admin/products", {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password, id: p.id }),
+        body: JSON.stringify({ id: p.id }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -198,10 +244,10 @@ export default function AdminPage() {
     setBusy(true);
     setStatus("Reading the page…");
     try {
-      const res = await fetch("/api/admin/scrape-product", {
+      const res = await adminFetch("/api/admin/scrape-product", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password, url: url.trim() }),
+        body: JSON.stringify({ url: url.trim() }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -249,10 +295,10 @@ export default function AdminPage() {
     setBusy(true);
     setStatus("Saving…");
     try {
-      const res = await fetch("/api/admin/products", {
+      const res = await adminFetch("/api/admin/products", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password, editId: editingId ?? undefined, ...draft }),
+        body: JSON.stringify({ editId: editingId ?? undefined, ...draft }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -273,7 +319,7 @@ export default function AdminPage() {
       setHasDraft(false);
       setEditingId(null);
       setUrl("");
-      loadRecent(password);
+      loadRecent();
     } catch {
       setStatus("Save failed.");
       toast.error("Save failed.");
@@ -318,10 +364,10 @@ export default function AdminPage() {
           r.onerror = rej;
           r.readAsDataURL(file);
         });
-        const resp = await fetch("/api/admin/upload-image", {
+        const resp = await adminFetch("/api/admin/upload-image", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ password, dataUrl }),
+          body: JSON.stringify({ dataUrl }),
         });
         const d = await resp.json().catch(() => ({}));
         if (!resp.ok || !d?.url) {
@@ -343,23 +389,66 @@ export default function AdminPage() {
     }
   }
 
+  if (!authReady) {
+    return (
+      <main className="admin-wrap admin-shell">
+        <p className="eyebrow">OneTap Atelier - Atelier Desk</p>
+        <h1 className="admin-title">Admin</h1>
+        <p className="admin-hint">Checking access…</p>
+      </main>
+    );
+  }
+
   if (!authed) {
     return (
       <main className="admin-wrap admin-shell">
         <p className="eyebrow">OneTap Atelier - Atelier Desk</p>
         <h1 className="admin-title">Admin</h1>
-        <form className="admin-card admin-gate" onSubmit={authenticate}>
-          <label className="admin-label">Password</label>
-          <input
-            type="password"
-            className="admin-input"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoFocus
-          />
-          {authErr && <p className="admin-err">{authErr}</p>}
-          <button type="submit" className="btn-line admin-btn">Enter</button>
-        </form>
+        {authMode === "password-fallback" ? (
+          <form className="admin-card admin-gate" onSubmit={authenticate}>
+            <p className="admin-hint">
+              Temporary password fallback is active because ADMIN_EMAILS is unset.
+              Set ADMIN_EMAILS and sign in with an allowlisted account.
+            </p>
+            <label className="admin-label">Password</label>
+            <input
+              type="password"
+              className="admin-input"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoFocus
+            />
+            {authErr && <p className="admin-err">{authErr}</p>}
+            <button type="submit" className="btn-line admin-btn">Enter</button>
+          </form>
+        ) : (
+          <div className="admin-card admin-gate">
+            <p className="admin-hint">
+              Sign in with an allowlisted admin account to continue.
+            </p>
+            {authErr && <p className="admin-err">{authErr}</p>}
+            {signedInBlocked ? (
+              <button
+                type="button"
+                className="btn-line admin-btn"
+                onClick={() => {
+                  void signOut().then(() => window.location.reload());
+                }}
+              >
+                Sign out
+              </button>
+            ) : (
+              <>
+                <button type="button" className="btn-line admin-btn" onClick={() => void signInAdmin("google")}>
+                  Continue with Google
+                </button>
+                <button type="button" className="btn-line admin-btn" onClick={() => void signInAdmin("apple")}>
+                  Continue with Apple
+                </button>
+              </>
+            )}
+          </div>
+        )}
       </main>
     );
   }
@@ -499,29 +588,29 @@ export default function AdminPage() {
       </div>
 
       {tab === "packages" ? (
-        <PackagesAdmin password={password} />
+        <PackagesAdmin />
       ) : tab === "partners" ? (
         <>
-          <PartnerShowcaseAdmin password={password} />
-          <PartnerLeadsAdmin password={password} />
+          <PartnerShowcaseAdmin />
+          <PartnerLeadsAdmin />
         </>
       ) : tab === "home" ? (
         <>
-          <HomeModulesAdmin password={password} />
-          <OccasionTilesAdmin password={password} />
-          <HouseTilesAdmin password={password} />
-          <TryonShowcaseAdmin password={password} />
-          <ReelShowcaseAdmin password={password} />
-          <OnboardingReelsAdmin password={password} />
+          <HomeModulesAdmin />
+          <OccasionTilesAdmin />
+          <HouseTilesAdmin />
+          <TryonShowcaseAdmin />
+          <ReelShowcaseAdmin />
+          <OnboardingReelsAdmin />
         </>
       ) : tab === "guides" ? (
-        <GuidesAdmin password={password} />
+        <GuidesAdmin />
       ) : tab === "prompts" ? (
-        <PromptsAdmin password={password} />
+        <PromptsAdmin />
       ) : tab === "campaigns" ? (
         <>
-          <CampaignManager password={password} />
-          <CampaignLinks password={password} />
+          <CampaignManager />
+          <CampaignLinks />
         </>
       ) : (
         <>

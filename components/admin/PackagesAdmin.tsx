@@ -1,5 +1,7 @@
 "use client";
 
+import { adminFetch } from "@/lib/admin/client";
+
 import { useCallback, useEffect, useState } from "react";
 import { useToast } from "@/components/admin/Toast";
 
@@ -52,7 +54,7 @@ function rowToDraft(r: PlanRow): PlanDraft {
   };
 }
 
-export default function PackagesAdmin({ password }: { password: string }) {
+export default function PackagesAdmin() {
   const toast = useToast();
   const [plans, setPlans] = useState<PlanDraft[]>([]);
   const [config, setConfig] = useState<ConfigDraft | null>(null);
@@ -61,9 +63,7 @@ export default function PackagesAdmin({ password }: { password: string }) {
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch("/api/admin/plans", {
-        headers: { "x-admin-password": password },
-      });
+      const res = await adminFetch("/api/admin/plans");
       if (!res.ok) return;
       const d = await res.json();
       setPlans((d.plans ?? []).map(rowToDraft));
@@ -77,7 +77,7 @@ export default function PackagesAdmin({ password }: { password: string }) {
     } catch {
       /* ignore */
     }
-  }, [password]);
+  }, []);
 
   useEffect(() => {
     load();
@@ -91,11 +91,10 @@ export default function PackagesAdmin({ password }: { password: string }) {
     setBusy(true);
     setStatus("");
     try {
-      const res = await fetch("/api/admin/plans", {
+      const res = await adminFetch("/api/admin/plans", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          password,
           kind: "plan",
           plan: {
             ...p,
@@ -125,11 +124,10 @@ export default function PackagesAdmin({ password }: { password: string }) {
     setBusy(true);
     setStatus("");
     try {
-      const res = await fetch("/api/admin/plans", {
+      const res = await adminFetch("/api/admin/plans", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          password,
           kind: "config",
           config: { ...config, topupUnitPrice: Number(config.topupUnitPrice) },
         }),

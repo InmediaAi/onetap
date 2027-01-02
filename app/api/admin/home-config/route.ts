@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
-import { checkAdmin } from "@/lib/admin/auth";
+import { requireAdmin } from "@/lib/admin/auth";
 import { createServiceClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
@@ -15,7 +15,7 @@ function validUrl(v: unknown): string {
 
 /** GET - the stored admin config (empty arrays = site uses auto defaults). */
 export async function GET(req: Request) {
-  if (!checkAdmin(req.headers.get("x-admin-password"))) {
+  if (!(await requireAdmin(req))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const db = createServiceClient();
@@ -34,7 +34,7 @@ export async function GET(req: Request) {
 /** POST - replace one section. Body: { password, kind: "occasions"|"houses", tiles: [...] }. */
 export async function POST(req: Request) {
   const body = await req.json().catch(() => ({}));
-  if (!checkAdmin(body?.password)) {
+  if (!(await requireAdmin(req))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const db = createServiceClient();

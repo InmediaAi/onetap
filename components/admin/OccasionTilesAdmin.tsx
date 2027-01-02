@@ -1,5 +1,7 @@
 "use client";
 
+import { adminFetch } from "@/lib/admin/client";
+
 import { useCallback, useEffect, useState } from "react";
 import { useToast } from "@/components/admin/Toast";
 
@@ -22,16 +24,14 @@ const BLANK: Tile[] = [
   { title: "Party & Cocktail", description: "", occasions: "Party Wear,Cocktail", image: "" },
 ];
 
-export default function OccasionTilesAdmin({ password }: { password: string }) {
+export default function OccasionTilesAdmin() {
   const toast = useToast();
   const [tiles, setTiles] = useState<Tile[]>(BLANK);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch("/api/admin/home-config", {
-        headers: { "x-admin-password": password },
-      });
+      const res = await adminFetch("/api/admin/home-config");
       if (!res.ok) return;
       const d = await res.json();
       const raw = (d.occasionTiles ?? []) as Record<string, unknown>[];
@@ -50,7 +50,7 @@ export default function OccasionTilesAdmin({ password }: { password: string }) {
     } catch {
       /* ignore */
     }
-  }, [password]);
+  }, []);
 
   useEffect(() => {
     void load();
@@ -63,10 +63,10 @@ export default function OccasionTilesAdmin({ password }: { password: string }) {
   async function save() {
     setBusy(true);
     try {
-      const res = await fetch("/api/admin/home-config", {
+      const res = await adminFetch("/api/admin/home-config", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password, kind: "occasions", tiles }),
+        body: JSON.stringify({ kind: "occasions", tiles }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data?.error || "Could not save.");

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getVideoProvider } from "@/lib/ai";
 import { logGeneration, imageRefOf } from "@/lib/ai/logGeneration";
-import { reserveVideo, refundVideo } from "@/lib/billing/consume";
+import { reserveVideo, refundVideo, completeVideoReservation } from "@/lib/billing/consume";
 import { composePrompt } from "@/lib/ai/prompts";
 import { getPrompts } from "@/lib/ai/getPrompts";
 import { persistLook } from "@/lib/storage/looks";
@@ -34,6 +34,7 @@ export async function POST(req: Request) {
     campaign?: string;
   } = {};
   let reserved: string | null = null;
+  let reservationId: string | null = null;
   try {
     body = await req.json();
     const { image, prompt, productId, campaign } = body;
@@ -60,7 +61,10 @@ export async function POST(req: Request) {
         { status: 402 },
       );
     }
-    if ("ok" in r && r.ok) reserved = r.source;
+    if ("ok" in r && r.ok) {
+      reserved = r.source;
+      reservationId = r.reservationId;
+    }
 
     // The 360° spin scene (admin-editable; default unless the caller sent one),
     // wrapped with the identity-lock prompt to preserve the user's face.
@@ -81,6 +85,8 @@ export async function POST(req: Request) {
       posterSource: result.posterUrl ?? image,
       campaign,
     });
+
+    await completeVideoReservation(reservationId);
 
     await logGeneration({
       kind: "spin",
@@ -110,7 +116,7 @@ export async function POST(req: Request) {
       lookId: saved.id,
     });
   } catch (err) {
-    if (reserved) await refundVideo(reserved); // generation failed → give it back
+    if (reserved) await refundVideo(reserved, reservationId); // generation failed → give it back
     const message = err instanceof Error ? err.message : "Generation failed";
     await logGeneration({
       kind: "spin",
