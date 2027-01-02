@@ -2,16 +2,20 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { isPhotoType, isReelType } from "@/lib/format";
+import { autoPickShowcase } from "@/lib/showcase";
 import type { CreatorProfile, Suggestion } from "@/lib/types";
+import DeliverableEditor from "./DeliverableEditor";
 import LinkEditor from "./LinkEditor";
 
-const STEPS = ["Profile", "Showcase", "Links", "Rates"];
+const STEPS = ["Profile", "Showcase", "Links", "Deliverables"];
 
 export default function ShowcasePicker({ initial }: { initial: CreatorProfile }) {
   const [profile, setProfile] = useState(initial);
   const [step, setStep] = useState(0);
-  const [reelIds, setReelIds] = useState<string[]>([]);
-  const [photoIds, setPhotoIds] = useState<string[]>([]);
+  const followers = (profile.suggestions || []).find((item) => item.followers)?.followers;
+  const picks = useMemo(() => autoPickShowcase(profile.suggestions || [], followers), [profile.suggestions, followers]);
+  const [reelIds, setReelIds] = useState<string[]>(() => picks.reels.map((item) => item.id));
+  const [photoIds, setPhotoIds] = useState<string[]>(() => picks.photos.map((item) => item.id));
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const reels = useMemo(() => (profile.suggestions || []).filter((item) => isReelType(item.mediaType)), [profile.suggestions]);
@@ -62,6 +66,7 @@ export default function ShowcasePicker({ initial }: { initial: CreatorProfile })
 
         {step === 0 ? (
           <div className="editor-stack">
+            <p className="cp-muted">Drafted from the public bio and captions. Edit anything before you continue.</p>
             <label className="field-label">Name<input className="field" value={profile.displayName} onChange={(e) => setProfile({ ...profile, displayName: e.target.value })} /></label>
             <label className="field-label">Niche<input className="field" value={profile.headline || ""} onChange={(e) => setProfile({ ...profile, headline: e.target.value })} /></label>
             <label className="field-label">City<input className="field" value={profile.location || ""} onChange={(e) => setProfile({ ...profile, location: e.target.value })} /></label>
@@ -71,25 +76,24 @@ export default function ShowcasePicker({ initial }: { initial: CreatorProfile })
 
         {step === 1 ? (
           <>
-            <p className="cp-muted">Tap the work brands should see. Reels {reelIds.length} of 6. Photos {photoIds.length} of 9.</p>
-            <MediaGrid items={reels} selected={reelIds} onToggle={(id) => toggle(reelIds, id, setReelIds, 6)} empty="No recent reels came back. You can skip and add work later." />
+            <p className="cp-muted">The strongest public reels and stills from this account are already selected. Tap to change them. Reels {reelIds.length} of 6. Photos {photoIds.length} of 9.</p>
+            <MediaGrid items={reels} selected={reelIds} onToggle={(id) => toggle(reelIds, id, setReelIds, 6)} empty="No public reels came back for this account. You can add your own later." />
             <h2 style={{ marginTop: 28 }}>Photos</h2>
-            <MediaGrid items={photos} selected={photoIds} onToggle={(id) => toggle(photoIds, id, setPhotoIds, 9)} empty="No recent photos came back. You can skip and upload later." />
+            <MediaGrid items={photos} selected={photoIds} onToggle={(id) => toggle(photoIds, id, setPhotoIds, 9)} empty="No public photos came back for this account. You can upload your own later." />
           </>
         ) : null}
 
         {step === 2 ? <LinkEditor links={profile.socials} onChange={(socials) => setProfile({ ...profile, socials })} /> : null}
 
         {step === 3 ? (
-          <div className="editor-stack">
-            <p className="cp-muted">Add a starting rate, or leave this and set rates on the page.</p>
-            <label className="field-label">Service
-              <input className="field" value={profile.services[0]?.name || ""} onChange={(e) => setProfile({ ...profile, services: [{ id: profile.services[0]?.id || crypto.randomUUID(), name: e.target.value, rateVisibility: profile.services[0]?.rateVisibility || "on_request", startingPrice: profile.services[0]?.startingPrice ?? null, currency: "USD", group: "ugc" }, ...profile.services.slice(1)] })} />
-            </label>
-            <label className="field-label">Starting price
-              <input className="field" type="number" value={profile.services[0]?.startingPrice ?? ""} onChange={(e) => setProfile({ ...profile, services: [{ id: profile.services[0]?.id || crypto.randomUUID(), name: profile.services[0]?.name || "UGC video", rateVisibility: e.target.value ? "show_price" : "on_request", startingPrice: e.target.value ? Number(e.target.value) : null, currency: "USD", group: "ugc" }, ...profile.services.slice(1)] })} />
-            </label>
-          </div>
+          <DeliverableEditor
+            services={profile.services}
+            ratesHidden={Boolean(profile.ratesHidden)}
+            sectionHidden={profile.sectionVisibility.services === false}
+            onChange={(services) => setProfile({ ...profile, services })}
+            onRatesHidden={(ratesHidden) => setProfile({ ...profile, ratesHidden })}
+            onSectionHidden={(hidden) => setProfile({ ...profile, sectionVisibility: { ...profile.sectionVisibility, services: !hidden } })}
+          />
         ) : null}
 
         <div className="field-error">{error}</div>
@@ -100,9 +104,6 @@ export default function ShowcasePicker({ initial }: { initial: CreatorProfile })
           ) : (
             <button className="cp-solid" type="button" disabled={busy} onClick={() => void submit(false)}>{busy ? "Saving" : "Save and edit page"}</button>
           )}
-          {step === 1 ? (
-            <button className="quiet" type="button" disabled={busy} onClick={() => void submit(true)}>Skip, pick my best</button>
-          ) : null}
         </div>
       </div>
     </main>

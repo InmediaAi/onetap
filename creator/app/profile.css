@@ -497,6 +497,18 @@ html:has(.cp-nav) { scroll-padding-top: 68px; }
   }
   .cp-share-pop .sheet-handle { display: block; }
 }
+.check-row { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; }
+.check-row input {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border: 1px solid #141414;
+  background: #ffffff;
+  flex: 0 0 18px;
+}
+.check-row input:checked { background: #141414; }
+.check-row input:focus-visible { outline: 1px solid #141414; outline-offset: 3px; }
 .cp-link-edit-row { display: grid; gap: 8px; margin-bottom: 12px; }
 @media (min-width: 800px) { .cp-link-edit-row { grid-template-columns: 1.4fr 0.8fr 0.8fr auto; align-items: end; } }
 .cp-link-edit-actions { display: flex; gap: 6px; }

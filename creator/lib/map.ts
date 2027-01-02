@@ -97,6 +97,7 @@ export function profileFromPublicRow(row: Row): CreatorProfile {
         name: str(item.name),
         description: str(item.description) || undefined,
         deliverables: str(item.deliverables) || undefined,
+        format: str(item.format) || undefined,
         startingPrice: typeof item.starting_price === "number" ? item.starting_price : item.starting_price ? Number(item.starting_price) : null,
         currency: str(item.currency) || "USD",
         rateVisibility: (str(item.rate_visibility) || "on_request") as ServiceItem["rateVisibility"],
@@ -153,6 +154,10 @@ export function profileFromPublicRow(row: Row): CreatorProfile {
     ctaSecondary: str(row.cta_secondary) || undefined,
     layoutPreset: row.layout_preset === "sponsored_posts" ? "sponsored_posts" : "portfolio_first",
     sectionVisibility: normalizeVisibility(row.section_visibility),
+    ratesHidden: Boolean(
+      row.rates_hidden ||
+        (row.section_visibility && typeof row.section_visibility === "object" && (row.section_visibility as { ratesHidden?: boolean }).ratesHidden),
+    ),
     sectionOrder: normalizeOrder(row.section_order),
     socials,
     metrics,

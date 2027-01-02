@@ -40,8 +40,8 @@ interface Lookup {
 
 const CALLOUTS = [
   { title: "Portfolio and reels", body: "The work a brand should see first, in a row they can swipe." },
-  { title: "Audience and stats", body: "Each number carries a source and a date, so a buyer can trust it." },
-  { title: "Services and starting rates", body: "You choose what is public, what is on request, and what stays hidden." },
+  { title: "Deliverables", body: "Each service is its own item. You choose whether a price is shown." },
+  { title: "A page you can edit", body: "My page and Edit stay in the header once you are signed in." },
   { title: "A brief, not a DM", body: "Budget, deliverables, and deadline land in your inbox as a structured note." },
   { title: "PDF media kit", body: "One file to send when a brand asks for the deck." },
   { title: "Your own URL", body: "A clean address for the first line of your bio." },
@@ -52,7 +52,7 @@ const COMPARE_ROWS = [
   { point: "How a brand starts", email: "A blank email", pile: "They hunt for rates", dm: "“hey collab?”", page: "A brief with budget, deliverables, deadline" },
   { point: "What gets lost", email: "Buried in inbox", pile: "The next click", dm: "The thread", page: "The enquiry stays with the page" },
   { point: "Rates", email: "Asked again each time", pile: "Usually missing", dm: "Negotiated in DMs", page: "Shown only how you choose" },
-  { point: "Stats", email: "A screenshot, maybe", pile: "Rarely labelled", dm: "Unclear", page: "Verified or self-reported, with a date" },
+  { point: "The work", email: "A folder of files", pile: "Whatever was posted last", dm: "A camera roll", page: "The reels and stills you chose" },
   { point: "How it looks", email: "A contact line", pile: "A pile of links", dm: "A private chat", page: "A page that reads as a business" },
   { point: "What you can see", email: "Nothing", pile: "Clicks, sometimes", dm: "The last message", page: "Who viewed and who enquired" },
 ];
@@ -66,7 +66,7 @@ const STEPS = [
 
 const FAQS = [
   { q: "Do you ask for my Instagram password?", a: "No. Public fields come from the link you paste. Anything else, you type." },
-  { q: "Where do the numbers come from?", a: "Public fetches show the source and the date. Instagram Graph API fields are labelled Public, via Instagram API, and the date. Anything you type is labelled self-reported." },
+  { q: "Where does the page come from?", a: "The name, bio, and public posts come from the Instagram account you paste, through the official Instagram API. You can edit every line." },
   { q: "Can I hide my rates?", a: "Yes. Each service can show a starting price, say on request, or stay off the page." },
   { q: "What if the lookup cannot find me?", a: "You still get a draft. Fill the name, photo, work, and rates yourself, then publish." },
   { q: "Is this the same login as onetapatelier.com?", a: "Yes. Use the same email. Google and Apple work here too." },
@@ -241,6 +241,9 @@ export default function LandingClient({
           <figcaption>Illustrative example</figcaption>
         </figure>
         <div className="wrap hero-v2-inner">
+          {sessionNext ? (
+            <p className="hero-micro"><a href={sessionNext}>Edit my page</a></p>
+          ) : null}
           <h1>One link brands can actually book from.</h1>
           <p className="hero-deck">
             Paste the profile already in your bio. We fill the public details. You add the work, the rates, and the brief.
@@ -319,7 +322,7 @@ export default function LandingClient({
 
           <p className="source" style={{ marginTop: 16 }}>
             {lookup.links.some((link) => link.platform === "instagram")
-              ? "Connect Instagram is coming soon. Verified audience insights use Instagram Login. No Instagram password is asked."
+              ? "Public posts come from the Instagram account you paste. No Instagram password is asked."
               : "Public lookup fills what it can. You add the rest. No social password is asked."}
           </p>
 
@@ -495,12 +498,12 @@ export default function LandingClient({
             <div className="price-card">
               <h3 className="step-title">The public page</h3>
               <p className="source">Free</p>
-              <p>Profile, portfolio, labelled stats, brief form, and a shareable link.</p>
+              <p>Profile, portfolio, deliverables, brief form, and a shareable link.</p>
             </div>
             <div className="price-card">
               <h3 className="step-title">Pro · $9/month or $79/year</h3>
               <p className="source">Coming soon</p>
-              <p>Pitch tracking, views by source, reply templates, custom domain, and stats refresh.</p>
+              <p>Pitch tracking, views by source, reply templates, and a custom domain.</p>
             </div>
           </div>
         </div>

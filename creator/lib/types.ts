@@ -87,6 +87,7 @@ export interface ServiceItem {
   id: string;
   name: string;
   description?: string;
+  format?: string;
   deliverables?: string;
   startingPrice?: number | null;
   currency?: string;
@@ -153,6 +154,7 @@ export interface Suggestion {
   commentsCount?: number;
   timestamp?: string;
   followers?: number;
+  viewCount?: number;
 }
 
 export interface CreatorProfile {
@@ -195,6 +197,7 @@ export interface CreatorProfile {
   suggestions?: Suggestion[];
   footer: FooterConfig;
   showcaseDone?: boolean;
+  ratesHidden?: boolean;
   hasUnpublishedChanges?: boolean;
   publishedAt?: string | null;
   updatedAt?: string | null;

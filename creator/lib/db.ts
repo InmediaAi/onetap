@@ -208,6 +208,7 @@ function mapOwnerRow(
       name: String(item.name || ""),
       description: item.description ? String(item.description) : undefined,
       deliverables: item.deliverables ? String(item.deliverables) : undefined,
+      format: item.format ? String(item.format) : undefined,
       startingPrice: item.starting_price == null ? null : Number(item.starting_price),
       currency: String(item.currency || "USD"),
       rateVisibility: String(item.rate_visibility || "on_request") as CreatorProfile["services"][number]["rateVisibility"],
@@ -219,6 +220,10 @@ function mapOwnerRow(
     suggestions: suggestionsFrom(row.draft_suggestions),
     footer: normalizeFooter(row.footer_links),
     showcaseDone: Boolean(row.showcase_done),
+    ratesHidden: Boolean(
+      row.rates_hidden ||
+        (row.section_visibility && typeof row.section_visibility === "object" && (row.section_visibility as { ratesHidden?: boolean }).ratesHidden),
+    ),
     publishedAt: row.published_at ? String(row.published_at) : null,
     updatedAt: row.updated_at ? String(row.updated_at) : null,
   });
@@ -300,15 +305,24 @@ async function writeLive(userId: string, profile: CreatorProfile, existingId?: s
     payload.cta_secondary = profile.ctaSecondary || null;
     payload.footer_links = profile.footer || {};
     payload.showcase_done = Boolean(profile.showcaseDone);
+    payload.rates_hidden = Boolean(profile.ratesHidden);
     payload.draft_payload = null;
     payload.draft_updated_at = null;
   }
   let profileId = existingId;
   if (existingId) {
-    const { error } = await client.from("profiles").update(payload).eq("id", existingId);
+    let { error } = await client.from("profiles").update(payload).eq("id", existingId);
+    if (error && /rates_hidden/i.test(error.message)) {
+      delete payload.rates_hidden;
+      ({ error } = await client.from("profiles").update(payload).eq("id", existingId));
+    }
     if (error) throw new Error(error.message);
   } else {
-    const { data, error } = await client.from("profiles").insert(payload).select("id").single();
+    let { data, error } = await client.from("profiles").insert(payload).select("id").single();
+    if (error && /rates_hidden/i.test(error.message)) {
+      delete payload.rates_hidden;
+      ({ data, error } = await client.from("profiles").insert(payload).select("id").single());
+    }
     if (error || !data) throw new Error(error?.message || "Could not create the profile.");
     profileId = String((data as { id: string }).id);
   }
@@ -400,13 +414,13 @@ async function writeLive(userId: string, profile: CreatorProfile, existingId?: s
   }
   await client.from("services").delete().eq("profile_id", profileId);
   if (profile.services.length) {
-    await client.from("services").insert(
-      profile.services.map((item, index) => {
+    const rows = profile.services.map((item, index) => {
         const row: Record<string, unknown> = {
           profile_id: profileId,
           name: item.name,
           description: item.description || null,
           deliverables: item.deliverables || null,
+          format: item.format || null,
           starting_price: item.startingPrice ?? null,
           currency: item.currency || "USD",
           rate_visibility: item.rateVisibility,
@@ -418,8 +432,13 @@ async function writeLive(userId: string, profile: CreatorProfile, existingId?: s
         };
         if (v2) row.service_group = item.group || null;
         return row;
-      }),
-    );
+    });
+    const inserted = await client.from("services").insert(rows);
+    if (inserted.error && /format/i.test(inserted.error.message)) {
+      await client.from("services").insert(rows.map(({ format: _format, ...row }) => row));
+    } else if (inserted.error) {
+      throw new Error(inserted.error.message);
+    }
   }
   await client.from("past_brands").delete().eq("profile_id", profileId);
   if (profile.brands.length) {

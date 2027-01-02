@@ -38,7 +38,7 @@ export async function POST(req: Request) {
       }
     }
     const profile = data.user?.id ? await getOwnerProfile(data.user.id) : null;
-    const next = !profile ? "/onboarding" : !profile.showcaseDone ? "/onboarding" : "/dashboard";
+    const next = !profile ? "/onboarding" : !profile.showcaseDone ? "/onboarding" : `/${profile.slug}?edit=1`;
     const res = NextResponse.json({ next });
     for (const { name, value, options } of pending) res.cookies.set(name, value, sessionCookieOptions(options));
     return res;
@@ -50,7 +50,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Email or password is incorrect." }, { status: 400 });
   }
   const profile = await getOwnerProfile(user.id);
-  const next = !profile || !profile.showcaseDone ? "/onboarding" : "/dashboard";
+  const next = !profile || !profile.showcaseDone ? "/onboarding" : `/${profile.slug}?edit=1`;
   const res = NextResponse.json({ next });
   res.cookies.set(LOCAL_COOKIE, encodeLocalSession({ id: user.id, email: user.email }), {
     httpOnly: true,

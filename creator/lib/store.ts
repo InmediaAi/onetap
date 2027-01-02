@@ -39,6 +39,7 @@ import {
   type LandingCreator,
 } from "./landing";
 import type { CreatorProfile, Enquiry } from "./types";
+import { ownMediaOnly } from "./media-guard";
 
 async function useDatabase(): Promise<boolean> {
   if (!isSupabaseConfigured()) return false;
@@ -50,12 +51,12 @@ export async function getPublicProfile(slug: string): Promise<{ profile: Creator
     const redirectTo = await dbRedirect(slug);
     if (redirectTo) return { profile: null, redirectTo };
     const profile = await dbGetPublic(slug);
-    if (profile) return { profile };
+    if (profile) return { profile: ownMediaOnly(profile) };
   } else {
     const redirectTo = await localRedirect(slug);
     if (redirectTo) return { profile: null, redirectTo };
     const profile = await localGetPublic(slug);
-    if (profile) return { profile };
+    if (profile) return { profile: ownMediaOnly(profile) };
   }
   if (demoFixturesEnabled()) {
     const demo = getDemoProfile(slug);
@@ -105,12 +106,16 @@ export async function slugAvailable(slug: string): Promise<boolean> {
 }
 
 export async function getOwnerProfile(userId: string): Promise<CreatorProfile | null> {
-  if (await useDatabase()) return dbGetOwner(userId);
-  return localGetOwner(userId);
+  const profile = (await useDatabase()) ? await dbGetOwner(userId) : await localGetOwner(userId);
+  return profile ? ownMediaOnly(profile) : null;
 }
 
 export async function saveOwnerProfile(userId: string, profile: CreatorProfile): Promise<CreatorProfile> {
-  const next = { ...profile, userId };
+  const owned = ownMediaOnly({ ...profile, userId });
+  const next = {
+    ...owned,
+    sectionVisibility: { ...owned.sectionVisibility, ratesHidden: Boolean(owned.ratesHidden) } as CreatorProfile["sectionVisibility"],
+  };
   if (await useDatabase()) return dbSaveOwner(userId, next);
   return localSave(next);
 }

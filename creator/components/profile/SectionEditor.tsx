@@ -1,17 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import type { CreatorProfile, PortfolioItem, ServiceItem } from "@/lib/types";
+import type { CreatorProfile, PortfolioItem } from "@/lib/types";
+import DeliverableEditor from "./DeliverableEditor";
 import LinkEditor from "./LinkEditor";
 
 export type EditorKey =
   | "hero"
-  | "stats"
   | "brands"
   | "videos"
   | "photos"
   | "capabilities"
-  | "audience"
   | "stories"
   | "services"
   | "about"
@@ -58,23 +57,6 @@ export default function SectionEditor({
         </>
       ) : null}
 
-      {section === "stats" ? (
-        <>
-          {profile.metrics.map((metric, index) => (
-            <label className="field-label" key={`${metric.platform}-${metric.key}-${index}`}>
-              {metric.label}
-              <input
-                className="field"
-                value={metric.value}
-                disabled={metric.source === "verified_connected_account" || metric.source === "public_info"}
-                onChange={(e) => patch({ metrics: profile.metrics.map((item, i) => i === index ? { ...item, value: e.target.value } : item) })}
-              />
-            </label>
-          ))}
-          <button className="cp-ghost" type="button" onClick={() => patch({ metrics: [...profile.metrics, { platform: "instagram", key: `custom_${Date.now()}`, label: "Followers", value: "", source: "self_reported", asOf: new Date().toISOString().slice(0, 10) }] })}>Add stat</button>
-        </>
-      ) : null}
-
       {section === "brands" ? (
         <label className="field-label">Collaborations, separated by commas
           <input className="field" value={profile.brands.join(", ")} onChange={(e) => patch({ brands: e.target.value.split(",").map((item) => item.trim()).filter(Boolean) })} />
@@ -90,19 +72,6 @@ export default function SectionEditor({
             <input className="field" value={profile.capabilities?.[key] || ""} onChange={(e) => patch({ capabilities: { ...profile.capabilities, [key]: e.target.value } })} />
           </label>
         ))
-      ) : null}
-
-      {section === "audience" ? (
-        <label className="field-label">Audience notes
-          <textarea
-            className="field"
-            rows={6}
-            value={JSON.stringify(profile.audience || { source: "self_reported", asOf: new Date().toISOString().slice(0, 10) }, null, 2)}
-            onChange={(e) => {
-              try { patch({ audience: JSON.parse(e.target.value) }); } catch { /* keep typing */ }
-            }}
-          />
-        </label>
       ) : null}
 
       {section === "stories" ? (
@@ -123,27 +92,14 @@ export default function SectionEditor({
       ) : null}
 
       {section === "services" ? (
-        <>
-          {profile.services.map((item, index) => (
-            <div className="link-card" key={item.id}>
-              <div className="link-card-fields">
-                <input className="field" value={item.name} onChange={(e) => patch({ services: profile.services.map((row, i) => i === index ? { ...row, name: e.target.value } : row) })} />
-                <select className="field" value={item.rateVisibility} onChange={(e) => patch({ services: profile.services.map((row, i) => i === index ? { ...row, rateVisibility: e.target.value as ServiceItem["rateVisibility"] } : row) })}>
-                  <option value="show_price">Show price</option>
-                  <option value="on_request">Rates on request</option>
-                  <option value="hidden">Hidden</option>
-                </select>
-                <input className="field" type="number" value={item.startingPrice ?? ""} onChange={(e) => patch({ services: profile.services.map((row, i) => i === index ? { ...row, startingPrice: e.target.value ? Number(e.target.value) : null } : row) })} />
-              </div>
-              <button className="quiet" type="button" onClick={() => {
-                const previous = profile.services;
-                patch({ services: previous.filter((_, i) => i !== index) });
-                setUndo({ label: item.name, restore: () => patch({ services: previous }) });
-              }}>Remove</button>
-            </div>
-          ))}
-          <button className="cp-ghost" type="button" onClick={() => patch({ services: [...profile.services, { id: crypto.randomUUID(), name: "New deliverable", rateVisibility: "on_request", group: "ugc" }] })}>Add row</button>
-        </>
+        <DeliverableEditor
+          services={profile.services}
+          ratesHidden={Boolean(profile.ratesHidden)}
+          sectionHidden={profile.sectionVisibility.services === false}
+          onChange={(services) => patch({ services })}
+          onRatesHidden={(ratesHidden) => patch({ ratesHidden })}
+          onSectionHidden={(hidden) => patch({ sectionVisibility: { ...profile.sectionVisibility, services: !hidden } })}
+        />
       ) : null}
 
       {section === "about" ? (

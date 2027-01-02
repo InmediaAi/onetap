@@ -18,8 +18,8 @@ export default function HeaderAuth() {
   if (session?.profile?.slug) {
     return (
       <div className="header-auth">
-        <a className="quiet" href={`/${session.profile.slug}?edit=1`}>Edit profile</a>
-        <a className="quiet" href="/dashboard">Dashboard</a>
+        <a className="quiet" href={`/${session.profile.slug}`}>My page</a>
+        <a className="quiet" href={`/${session.profile.slug}?edit=1`}>Edit</a>
       </div>
     );
   }

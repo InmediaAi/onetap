@@ -4,6 +4,9 @@ import { isValidSlug, slugify } from "./format";
 import { getOwnerProfile, saveOwnerProfile, slugAvailable } from "./store";
 import { linksFromPaste } from "./links";
 import { emptyProfile } from "./types";
+import { draftFromPublic } from "./draft-copy";
+import { choosePortrait } from "./portrait";
+import { ownMediaOnly } from "./media-guard";
 
 function prettyHandle(handle: string): string {
   return handle
@@ -29,7 +32,7 @@ export async function claimDraft(userId: string, email: string, text: string) {
       }
     }
   }
-  const profile = emptyProfile({
+  const draft = emptyProfile({
     id: crypto.randomUUID(),
     userId,
     slug,
@@ -47,6 +50,9 @@ export async function claimDraft(userId: string, email: string, text: string) {
     suggestions: lookup && !("error" in lookup) ? lookup.suggestions : [],
     showcaseDone: false,
   });
+  const cleaned = ownMediaOnly(draft);
+  const portrait = await choosePortrait(cleaned.photoUrl, cleaned.suggestions || []);
+  const profile = await draftFromPublic({ ...cleaned, photoUrl: portrait || cleaned.photoUrl });
   try {
     return await saveOwnerProfile(userId, profile);
   } catch (err) {

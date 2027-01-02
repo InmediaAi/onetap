@@ -36,4 +36,4 @@ Profile portrait full-bleed on mobile. Reels 9:16. Lookbook 3:4. Fade in, slight
 
 ## Product rules
 
-Stats keep source and date. Mira Solenne stays labelled as an illustrative example. The enquiry form stays non-editable. A profile may show up to 10 links.
+Audience and stats are not shown. Mira Solenne stays labelled as an illustrative example, and demo media stays on demo pages. The enquiry form stays non-editable. A profile may show up to 10 links.

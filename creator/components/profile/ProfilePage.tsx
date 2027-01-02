@@ -3,16 +3,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   capabilityLines,
-  compactSource,
   firstName,
   formatDate,
   formatDuration,
   formatPrice,
   galleryItems,
-  heroStats,
   lookbookPhotos,
   publicSections,
-  sourceKind,
   visibleReels,
   workKindLabel,
 } from "@/lib/format";
@@ -29,7 +26,6 @@ import Sheet from "./Sheet";
 const NAV: { key: string; href: string; label: string }[] = [
   { key: "videos", href: "#reels", label: "Reels" },
   { key: "photos", href: "#lookbook", label: "Lookbook" },
-  { key: "audience", href: "#audience", label: "Audience" },
   { key: "services", href: "#rates", label: "Rates" },
   { key: "enquire", href: "#enquire", label: "Enquire" },
 ];
@@ -62,7 +58,6 @@ export default function ProfilePage({
   const [toast, setToast] = useState("");
   const saveTimer = useRef<number | null>(null);
   const sections = useMemo(() => publicSections(profile), [profile]);
-  const stats = heroStats(profile);
   const reels = visibleReels(profile).filter((item) => {
     if (filter === "all") return true;
     if (filter === "ugc") return item.tags.includes("ugc") || !item.tags.includes("sponsored");
@@ -89,7 +84,7 @@ export default function ProfilePage({
   }
 
   useEffect(() => {
-    const ids = ["reels", "lookbook", "audience", "rates", "enquire"];
+    const ids = ["reels", "lookbook", "rates", "enquire"];
     function onScroll() {
       const nav = document.querySelector(".cp-nav");
       const mark = (nav?.getBoundingClientRect().bottom || 68) + 28;
@@ -210,9 +205,13 @@ export default function ProfilePage({
           </nav>
           <div className="cp-nav-actions" style={{ display: "flex", gap: 8, position: "relative" }}>
             {isOwner ? (
-              <button className="cp-edit" type="button" onClick={() => setEditing((value) => !value)}>
-                {editing ? "Preview" : "Edit profile"}
-              </button>
+              <>
+                <a className="cp-edit" href={`/${profile.slug}`}>My page</a>
+                <a className="cp-edit" href={`/${profile.slug}?edit=1`}>Edit</a>
+                {editing ? (
+                  <button className="cp-edit" type="button" onClick={() => setEditing(false)}>Preview</button>
+                ) : null}
+              </>
             ) : null}
             <button className="cp-share" type="button" onClick={() => setShareOpen((value) => !value)}>
               Share
@@ -226,7 +225,7 @@ export default function ProfilePage({
         <div className="cp-ownerbar">
           <span>{editing ? "Editing" : "Your page"}</span>
           <span className="save-pill">{saved || (editing ? "Unsaved changes save automatically" : "Preview")}</span>
-          <button className="cp-ghost" type="button" onClick={() => setEditing((value) => !value)}>{editing ? "Preview" : "Edit profile"}</button>
+          <button className="cp-ghost" type="button" onClick={() => setEditing((value) => !value)}>{editing ? "Preview" : "Edit"}</button>
         </div>
       ) : null}
 
@@ -280,19 +279,6 @@ export default function ProfilePage({
       </section>
 
       <main className="cp-wrap">
-        {stats.length || editing ? (
-          <section className="cp-stats">
-            {stats.map((metric) => (
-              <div key={`${metric.platform}-${metric.key}`}>
-                <p className="cp-kicker">{metric.platform || metric.label}</p>
-                <p className="cp-stat-v">{metric.value}</p>
-                <p className="cp-source">{compactSource(metric)}</p>
-              </div>
-            ))}
-            {editing ? <EditChip label="Edit stats" onClick={() => setSheet("stats")} /> : null}
-          </section>
-        ) : null}
-
         {show("brands") ? (
           <section className="cp-section ">
             <h2>Selected collaborations{profile.isDemo ? " · Illustrative" : ""}</h2>
@@ -408,53 +394,6 @@ export default function ProfilePage({
           </section>
         ) : null}
 
-        {show("audience") ? (
-          <section className="cp-section " id="audience">
-            <div className="cp-section-head">
-              <div>
-                <h2>Audience & Statistics</h2>
-              </div>
-              <p className="cp-muted">Every figure displays its source and date.{profile.isDemo ? " All figures are illustrative examples." : ""}</p>
-            </div>
-            <div className="cp-aud">
-              <div>
-                <p className="cp-display">Audience</p>
-                {(profile.audience?.genderSplit || []).map((item) => (
-                  <div className="cp-aud-row" key={item.label}><span className="cp-aud-n">{item.percent}%</span><span>{item.label}</span></div>
-                ))}
-                {(profile.audience?.ageGroups || []).map((item) => (
-                  <div className="cp-aud-row" key={item.range}><span className="cp-aud-n">{item.percent}%</span><span>Ages {item.range}</span></div>
-                ))}
-                {(profile.audience?.topCountries || []).map((item) => (
-                  <div className="cp-aud-row" key={item.name}><span className="cp-aud-n">{item.percent}%</span><span>{item.name}</span></div>
-                ))}
-                {profile.audience ? <p className="cp-source">{sourceKind(profile.audience.source)} · {formatDate(profile.audience.asOf)}</p> : null}
-              </div>
-              <div>
-                <p className="cp-display">Statistics</p>
-                {profile.metrics.filter((metric) => !/follower|subscriber/i.test(`${metric.key} ${metric.label}`)).map((metric) => (
-                  <div key={`${metric.platform}-${metric.key}`} style={{ marginBottom: 14 }}>
-                    <p className="cp-stat-v">{metric.value}</p>
-                    <p>{metric.label}</p>
-                    <p className="cp-source">{compactSource(metric)}</p>
-                  </div>
-                ))}
-              </div>
-              <div>
-                <p className="cp-display">Channels</p>
-                {stats.map((metric) => (
-                  <div key={`ch-${metric.platform}-${metric.key}`} style={{ marginBottom: 14 }}>
-                    <p className="cp-stat-v">{metric.value}</p>
-                    <p>{metric.label}</p>
-                    <p className="cp-source">{compactSource(metric)}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-            {editing ? <EditChip label="Edit audience" onClick={() => setSheet("audience")} /> : null}
-          </section>
-        ) : null}
-
         {show("caseStudies") ? (
           <section className="cp-section ">
             <h2>Case studies</h2>
@@ -492,6 +431,9 @@ export default function ProfilePage({
         {show("services") ? (
           <section className="cp-section " id="rates">
             <h2>Deliverables and rates</h2>
+            {profile.ratesHidden ? (
+              <p className="cp-muted">Rates on request. <a className="cp-text-link" href="#enquire">Enquire</a></p>
+            ) : null}
             {(["ugc", "sponsored", "addon"] as const).map((group) => {
               const rows = profile.services.filter((item) => item.visible !== false && item.rateVisibility !== "hidden" && (item.group || "ugc") === group);
               if (!rows.length) return null;
@@ -502,9 +444,9 @@ export default function ProfilePage({
                     {rows.map((item) => (
                       <article className="cp-rate" key={item.id}>
                         <strong>{item.name}</strong>
-                        <p className="cp-source">{item.deliverables || item.description}</p>
+                        <p className="cp-source">{[item.format, item.description || item.deliverables, item.usageRights, item.turnaround].filter(Boolean).join(" · ")}</p>
                         <div>
-                          <p>{item.rateVisibility === "show_price" ? formatPrice(item.startingPrice, item.currency) : "Rates on request"}</p>
+                          <p>{!profile.ratesHidden && item.rateVisibility === "show_price" ? formatPrice(item.startingPrice, item.currency) : "Rates on request"}</p>
                           <button className="cp-text-link" type="button" onClick={() => enquireFor(item)}>Enquire</button>
                         </div>
                       </article>
@@ -514,9 +456,9 @@ export default function ProfilePage({
                     {rows.map((item) => (
                       <article className="cp-rate" key={item.id}>
                         <strong>{item.name}</strong>
-                        <p className="cp-source">{item.deliverables || item.description}</p>
+                        <p className="cp-source">{[item.format, item.description || item.deliverables, item.usageRights, item.turnaround].filter(Boolean).join(" · ")}</p>
                         <div className="cp-rate-foot">
-                          <p>{item.rateVisibility === "show_price" ? formatPrice(item.startingPrice, item.currency) : "Rates on request"}</p>
+                          <p>{!profile.ratesHidden && item.rateVisibility === "show_price" ? formatPrice(item.startingPrice, item.currency) : "Rates on request"}</p>
                           <button className="cp-text-link" type="button" onClick={() => enquireFor(item)}>Enquire</button>
                         </div>
                       </article>
@@ -596,7 +538,7 @@ export default function ProfilePage({
             Close
           </button>
           <button className="cp-lightbox-nav prev" type="button" onClick={(event) => { event.stopPropagation(); stepLightbox(-1); }}>Prev</button>
-          {open.mediaType === "video" ? (
+          {open.mediaType === "video" && /\.(mp4|webm|mov)(\?|$)/i.test(open.mediaUrl) ? (
             <video src={open.mediaUrl} controls autoPlay playsInline poster={open.posterUrl} onClick={(event) => event.stopPropagation()} />
           ) : (
             // eslint-disable-next-line @next/next/no-img-element
@@ -630,6 +572,9 @@ function ReelVideo({ item }: { item: PortfolioItem }) {
     io.observe(node);
     return () => io.disconnect();
   }, []);
+  if (!/\.(mp4|webm|mov)(\?|$)/i.test(item.mediaUrl)) {
+    return <EditorialImage src={item.posterUrl || item.mediaUrl} alt={item.title || ""} sizes="(min-width: 760px) 28vw, 72vw" />;
+  }
   return <video ref={ref} src={item.mediaUrl} poster={item.posterUrl} muted playsInline loop preload="none" />;
 }
 

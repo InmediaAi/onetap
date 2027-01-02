@@ -120,29 +120,39 @@ async function fetchInstagram(parsed: ParsedHandle): Promise<LookupLink> {
       note: "That Instagram handle could not be read. Add the details yourself.",
     };
   }
-  const fields = `business_discovery.username(${handle}){username,name,biography,profile_picture_url,followers_count,follows_count,media_count,website,media.limit(24){id,caption,media_type,media_url,thumbnail_url,permalink,timestamp,like_count,comments_count}}`;
-  const url = new URL(`https://graph.facebook.com/v27.0/${accountId}`);
-  url.searchParams.set("fields", fields);
-  try {
+  const mediaFields = "id,caption,media_type,media_url,thumbnail_url,permalink,timestamp,like_count,comments_count";
+  const discovery = (extra: string) =>
+    `business_discovery.username(${handle}){username,name,biography,profile_picture_url,followers_count,follows_count,media_count,website,media.limit(24){${mediaFields}${extra}}}`;
+  type GraphLookup = {
+    error?: { message?: string; code?: number };
+    business_discovery?: {
+      name?: string;
+      biography?: string;
+      profile_picture_url?: string;
+      followers_count?: number;
+      follows_count?: number;
+      media_count?: number;
+      website?: string;
+      media?: { data?: Record<string, unknown>[] };
+    };
+  };
+  const readGraph = async (fields: string) => {
+    const url = new URL(`https://graph.facebook.com/v27.0/${accountId}`);
+    url.searchParams.set("fields", fields);
     const response = await fetch(url, {
       headers: { accept: "application/json", authorization: `Bearer ${token}` },
       redirect: "manual",
       cache: "no-store",
       signal: AbortSignal.timeout(8000),
     });
-    const data = (await response.json().catch(() => null)) as {
-      error?: { message?: string; code?: number };
-      business_discovery?: {
-        name?: string;
-        biography?: string;
-        profile_picture_url?: string;
-        followers_count?: number;
-        follows_count?: number;
-        media_count?: number;
-        website?: string;
-        media?: { data?: Record<string, unknown>[] };
-      };
-    } | null;
+    const data = (await response.json().catch(() => null)) as GraphLookup | null;
+    return { response, data };
+  };
+  try {
+    let { response, data } = await readGraph(discovery(",view_count"));
+    if ((!response.ok || data?.error) && /view_count/i.test(data?.error?.message || "")) {
+      ({ response, data } = await readGraph(discovery("")));
+    }
     if (!response.ok || data?.error || !data?.business_discovery) {
       console.error("instagram graph lookup failed", {
         status: response.status,
@@ -198,6 +208,7 @@ async function fetchInstagram(parsed: ParsedHandle): Promise<LookupLink> {
           commentsCount: Number.isFinite(comments) ? comments : undefined,
           timestamp: item.timestamp ? String(item.timestamp) : undefined,
           followers: followers || undefined,
+          viewCount: Number.isFinite(Number(item.view_count)) ? Number(item.view_count) : undefined,
         },
       ];
     });
@@ -355,6 +366,9 @@ function manual(parsed: ParsedHandle, label: string): LookupLink {
 }
 
 export async function lookupLinks(text: string): Promise<LookupResult | { error: string }> {
+  const { e2eLookup } = await import("./e2e-lookup");
+  const mocked = e2eLookup(text);
+  if (mocked) return mocked;
   const parsed = parsePastedLinks(text);
   if (!parsed.length) {
     const single = parseSocialInput("instagram", text);
@@ -416,6 +430,7 @@ export function stripSecrets<T>(payload: T): T {
     process.env.YOUTUBE_API_KEY,
     process.env.X_BEARER_TOKEN,
     process.env.SUPABASE_SERVICE_ROLE_KEY,
+    process.env.OPENAI_API_KEY,
   ].filter((value): value is string => Boolean(value && value.length > 8));
   if (secrets.some((secret) => text.includes(secret))) {
     throw new Error("Lookup failed.");
