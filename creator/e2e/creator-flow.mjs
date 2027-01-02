@@ -112,6 +112,12 @@ await owner.getByRole("button", { name: "Close" }).click();
 const visitorContext = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
 const visitor = await visitorContext.newPage();
 await visitor.goto(`${base}${slugPath}`, { waitUntil: "networkidle" });
+await visitor.reload({ waitUntil: "networkidle" });
+const cached = await visitor.locator(".cp-hero-photo img, #lookbook img").first().evaluate((img) => {
+  const style = getComputedStyle(img);
+  return { complete: img.complete, width: img.naturalWidth, opacity: style.opacity };
+});
+assert(cached.complete && cached.width > 0 && cached.opacity === "1", "A cached image should become visible after reload");
 const visitorText = await visitor.locator("body").innerText();
 assert(!visitorText.includes("My page"), "A visitor must not see owner controls");
 assert(await visitor.getByRole("button", { name: "Edit", exact: true }).count() === 0, "A visitor must not see Edit");
@@ -133,6 +139,7 @@ await shot(visitor, "13_enquiry");
 
 await owner.goto(`${base}/dashboard`, { waitUntil: "networkidle" });
 await owner.getByText("Atelier House").waitFor({ timeout: 15000 });
+owner.once("dialog", (dialog) => dialog.accept());
 await owner.getByRole("button", { name: "Unpublish" }).click();
 await owner.getByText("Draft").waitFor({ timeout: 10000 });
 await visitor.goto(`${base}${slugPath}`, { waitUntil: "networkidle" });

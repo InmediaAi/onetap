@@ -96,7 +96,13 @@ export default function AuthSheet({
       const data = await res.json();
       if (!res.ok) {
         const message = String(data.error || "Could not continue.");
-        setError(/already taken/i.test(message) ? "Could not reserve that page address. Try again." : message);
+        setError(
+          /rate limit/i.test(message)
+            ? "We couldn't send the email just now. Please try again in a few minutes."
+            : /already taken/i.test(message)
+              ? "Could not reserve that page address. Try again."
+              : message,
+        );
         return;
       }
       if (data.needsConfirmation) {
@@ -183,7 +189,7 @@ export default function AuthSheet({
                 {showPassword ? "Hide" : "Show"}
               </button>
             </div>
-            <p className="source">Use the same account as OneTap Atelier. We never ask for your Instagram password.</p>
+            <p className="source">One account for OneTap Atelier and your creator page. We never ask for your Instagram password.</p>
             <div className="field-error" role={fieldError || error ? "alert" : undefined}>{fieldError || error}</div>
             <div className="auth-actions">
               <button className="btn" type="submit" disabled={busy}>{busy ? "Please wait" : mode === "signup" ? "Create account" : "Log in"}</button>

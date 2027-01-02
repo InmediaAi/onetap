@@ -28,13 +28,20 @@ function repairImported(item: PortfolioItem): PortfolioItem {
   return item;
 }
 
+function playable(item: PortfolioItem): boolean {
+  return /\.(mp4|webm|mov)(\?|$)/i.test(item.mediaUrl || "");
+}
+
 export function ownMediaOnly(profile: CreatorProfile): CreatorProfile {
   if (profile.isDemo) return profile;
+  const photos = (profile.photos || []).filter((item) => keepItem(item, false)).map(repairImported);
+  const videos = (profile.videos || []).filter((item) => keepItem(item, false)).map(repairImported);
+  const stills = videos.filter((item) => !playable(item)).map((item) => ({ ...item, mediaType: "image" as const }));
   return {
     ...profile,
     photoUrl: isDemoAsset(profile.photoUrl) ? undefined : profile.photoUrl,
-    photos: (profile.photos || []).filter((item) => keepItem(item, false)).map(repairImported),
-    videos: (profile.videos || []).filter((item) => keepItem(item, false)).map(repairImported),
+    photos: [...photos, ...stills],
+    videos: videos.filter((item) => playable(item)),
     suggestions: (profile.suggestions || []).filter((item) => keepSuggestion(item, false)),
     caseStudies: (profile.caseStudies || []).map((item) =>
       isDemoAsset(item.imageUrl) ? { ...item, imageUrl: undefined } : item,

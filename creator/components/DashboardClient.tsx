@@ -123,6 +123,7 @@ export default function DashboardClient() {
               className="btn-ghost"
               type="button"
               onClick={async () => {
+                if (!window.confirm("Hide your page? Brands with the link will see it as private.")) return;
                 const res = await fetch("/api/me/unpublish", { method: "POST" });
                 const data = await res.json();
                 if (res.ok) setProfile(data.profile);

@@ -158,6 +158,7 @@ export default function ProfilePage({
   }
 
   async function unpublish() {
+    if (!window.confirm("Hide your page? Brands with the link will see it as private.")) return;
     const res = await fetch("/api/me/unpublish", { method: "POST" });
     const data = await res.json();
     if (!res.ok) setError(data.error || "Could not hide the page.");
@@ -165,6 +166,7 @@ export default function ProfilePage({
       setProfile(data.profile);
       setSaved("Saved");
       setToast("Page hidden");
+      window.setTimeout(() => setToast(""), 2500);
     }
   }
 
@@ -179,6 +181,7 @@ export default function ProfilePage({
       setShareOpen(true);
       setSaved("Published");
       setToast("Published");
+      window.setTimeout(() => setToast(""), 2500);
     }
   }
 

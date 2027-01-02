@@ -200,12 +200,13 @@ async function fetchInstagram(parsed: ParsedHandle): Promise<LookupLink> {
       const likes = Number(item.like_count);
       const comments = Number(item.comments_count);
       const product = String(item.media_product_type || "");
-      const reel = /\/reel\//i.test(permalink) || product.toUpperCase() === "REELS" || String(item.media_type || "").toUpperCase() === "VIDEO";
+      const graphType = String(item.media_type || "IMAGE").toUpperCase();
+      const reel = graphType !== "IMAGE" && graphType !== "CAROUSEL_ALBUM" && (product.toUpperCase() === "REELS" || graphType === "VIDEO" || graphType === "REELS");
       return [
         {
           id: String(item.id || `ig-${index}`),
           caption: String(item.caption || "Recent post").slice(0, 280),
-          mediaType: reel ? "VIDEO" : carousel ? "CAROUSEL_ALBUM" : String(item.media_type || "IMAGE"),
+          mediaType: reel ? "VIDEO" : carousel ? "CAROUSEL_ALBUM" : graphType === "IMAGE" ? "IMAGE" : String(item.media_type || "IMAGE"),
           mediaUrl,
           thumbnailUrl,
           permalink,

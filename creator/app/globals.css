@@ -261,7 +261,6 @@ textarea.paste { min-height: 92px; resize: vertical; }
   .header-auth-wide { display: none; }
   .header-menu-btn { display: inline-flex; }
   .header-inner, .cp-nav-inner { overflow: hidden; }
-  html, body { overflow-x: hidden; }
 }
 .header-auth-slot { display: inline-block; width: 72px; min-height: 44px; }
 .pro {

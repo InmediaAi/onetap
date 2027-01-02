@@ -340,8 +340,12 @@ export function engagementScore(
 export function isReelType(mediaType?: string, permalink?: string, productType?: string): boolean {
   const value = String(mediaType || "").toUpperCase();
   const product = String(productType || "").toUpperCase();
-  if (product === "REELS" || value === "VIDEO" || value === "REELS" || value === "VIDEO/REELS") return true;
-  return /instagram\.com\/reel\//i.test(permalink || "");
+  if (value === "IMAGE" || value === "CAROUSEL" || value === "CAROUSEL_ALBUM") return false;
+  return product === "REELS" || value === "VIDEO" || value === "REELS" || value === "VIDEO/REELS";
+}
+
+export function isPlayableVideo(url?: string | null): boolean {
+  return /\.(mp4|webm|mov)(\?|$)/i.test(String(url || ""));
 }
 
 export function isPhotoType(mediaType?: string, permalink?: string, productType?: string): boolean {
