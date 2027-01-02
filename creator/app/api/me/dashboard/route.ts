@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
-import { siteUrl } from "@/lib/format";
+import { requestOrigin } from "@/lib/origin";
 import { getOwnerProfile, listEnquiries, viewCount } from "@/lib/store";
 
-export async function GET() {
+export async function GET(req: Request) {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Sign in." }, { status: 401 });
   const profile = await getOwnerProfile(user.id);
@@ -13,6 +13,6 @@ export async function GET() {
     profile,
     views,
     enquiries,
-    url: `${siteUrl()}/${profile.slug}`,
+    url: `${requestOrigin(req)}/${profile.slug}`,
   });
 }

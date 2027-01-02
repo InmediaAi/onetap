@@ -120,29 +120,39 @@ async function fetchInstagram(parsed: ParsedHandle): Promise<LookupLink> {
       note: "That Instagram handle could not be read. Add the details yourself.",
     };
   }
-  const fields = `business_discovery.username(${handle}){username,name,biography,profile_picture_url,followers_count,follows_count,media_count,website,media.limit(12){caption,media_type,media_url,thumbnail_url,permalink,timestamp,like_count,comments_count}}`;
-  const url = new URL(`https://graph.facebook.com/v27.0/${accountId}`);
-  url.searchParams.set("fields", fields);
-  try {
+  const mediaFields = "id,caption,media_type,media_url,thumbnail_url,permalink,timestamp,like_count,comments_count";
+  const discovery = (extra: string) =>
+    `business_discovery.username(${handle}){username,name,biography,profile_picture_url,followers_count,follows_count,media_count,website,media.limit(24){${mediaFields}${extra}}}`;
+  type GraphLookup = {
+    error?: { message?: string; code?: number };
+    business_discovery?: {
+      name?: string;
+      biography?: string;
+      profile_picture_url?: string;
+      followers_count?: number;
+      follows_count?: number;
+      media_count?: number;
+      website?: string;
+      media?: { data?: Record<string, unknown>[] };
+    };
+  };
+  const readGraph = async (fields: string) => {
+    const url = new URL(`https://graph.facebook.com/v27.0/${accountId}`);
+    url.searchParams.set("fields", fields);
     const response = await fetch(url, {
       headers: { accept: "application/json", authorization: `Bearer ${token}` },
       redirect: "manual",
       cache: "no-store",
       signal: AbortSignal.timeout(8000),
     });
-    const data = (await response.json().catch(() => null)) as {
-      error?: { message?: string; code?: number };
-      business_discovery?: {
-        name?: string;
-        biography?: string;
-        profile_picture_url?: string;
-        followers_count?: number;
-        follows_count?: number;
-        media_count?: number;
-        website?: string;
-        media?: { data?: Record<string, unknown>[] };
-      };
-    } | null;
+    const data = (await response.json().catch(() => null)) as GraphLookup | null;
+    return { response, data };
+  };
+  try {
+    let { response, data } = await readGraph(discovery(",media_product_type,view_count,children{media_type,media_url,thumbnail_url}"));
+    if ((!response.ok || data?.error) && /view_count|media_product_type|children/i.test(data?.error?.message || "")) {
+      ({ response, data } = await readGraph(discovery("")));
+    }
     if (!response.ok || data?.error || !data?.business_discovery) {
       console.error("instagram graph lookup failed", {
         status: response.status,
@@ -175,23 +185,38 @@ async function fetchInstagram(parsed: ParsedHandle): Promise<LookupLink> {
       const avg = rates.reduce((sum, value) => sum + value, 0) / rates.length;
       fieldsOut.push(field("Average engagement rate", `${avg.toFixed(2)}%`, source));
     }
-    const suggestions: Suggestion[] = media.slice(0, 12).flatMap((item, index) => {
+    const suggestions: Suggestion[] = media.slice(0, 24).flatMap((item, index) => {
       const permalink = /^https:\/\/(www\.)?instagram\.com\//.test(String(item.permalink || ""))
         ? String(item.permalink)
         : "";
-      const thumbnailUrl = safeInstagramMediaUrl(item.thumbnail_url || item.media_url);
-      const mediaUrl = safeInstagramMediaUrl(item.media_url);
+      const children = item.children && typeof item.children === "object" && Array.isArray((item.children as { data?: unknown[] }).data)
+        ? ((item.children as { data: Record<string, unknown>[] }).data)
+        : [];
+      const firstChild = children[0];
+      const carousel = String(item.media_type || "").toUpperCase() === "CAROUSEL_ALBUM";
+      const thumbnailUrl = safeInstagramMediaUrl(item.thumbnail_url || firstChild?.thumbnail_url || item.media_url || firstChild?.media_url);
+      const mediaUrl = safeInstagramMediaUrl((carousel ? firstChild?.media_url : item.media_url) || item.media_url || firstChild?.media_url);
       if (!permalink && !thumbnailUrl && !mediaUrl) return [];
+      const likes = Number(item.like_count);
+      const comments = Number(item.comments_count);
+      const product = String(item.media_product_type || "");
+      const graphType = String(item.media_type || "IMAGE").toUpperCase();
+      const reel = graphType !== "IMAGE" && graphType !== "CAROUSEL_ALBUM" && (product.toUpperCase() === "REELS" || graphType === "VIDEO" || graphType === "REELS");
       return [
         {
-          id: `ig-${index}`,
-          caption: String(item.caption || "Recent post").slice(0, 120),
-          mediaType: String(item.media_type || ""),
+          id: String(item.id || `ig-${index}`),
+          caption: String(item.caption || "Recent post").slice(0, 280),
+          mediaType: reel ? "VIDEO" : carousel ? "CAROUSEL_ALBUM" : graphType === "IMAGE" ? "IMAGE" : String(item.media_type || "IMAGE"),
           mediaUrl,
           thumbnailUrl,
           permalink,
           source,
           date,
+          likeCount: Number.isFinite(likes) ? likes : undefined,
+          commentsCount: Number.isFinite(comments) ? comments : undefined,
+          timestamp: item.timestamp ? String(item.timestamp) : undefined,
+          followers: followers || undefined,
+          viewCount: Number.isFinite(Number(item.view_count)) ? Number(item.view_count) : undefined,
         },
       ];
     });
@@ -349,6 +374,9 @@ function manual(parsed: ParsedHandle, label: string): LookupLink {
 }
 
 export async function lookupLinks(text: string): Promise<LookupResult | { error: string }> {
+  const { e2eLookup } = await import("./e2e-lookup");
+  const mocked = e2eLookup(text);
+  if (mocked) return mocked;
   const parsed = parsePastedLinks(text);
   if (!parsed.length) {
     const single = parseSocialInput("instagram", text);
@@ -410,6 +438,7 @@ export function stripSecrets<T>(payload: T): T {
     process.env.YOUTUBE_API_KEY,
     process.env.X_BEARER_TOKEN,
     process.env.SUPABASE_SERVICE_ROLE_KEY,
+    process.env.OPENAI_API_KEY,
   ].filter((value): value is string => Boolean(value && value.length > 8));
   if (secrets.some((secret) => text.includes(secret))) {
     throw new Error("Lookup failed.");

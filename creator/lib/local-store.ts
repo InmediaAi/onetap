@@ -54,11 +54,24 @@ export async function localGetOwner(userId: string): Promise<CreatorProfile | nu
   return data.profiles.find((profile) => profile.userId === userId) ?? null;
 }
 
+export async function localSlugStatus(slug: string): Promise<string | null> {
+  const data = await load();
+  return data.profiles.find((profile) => profile.slug === slug)?.status || null;
+}
+
 export async function localGetPublic(slug: string): Promise<CreatorProfile | null> {
   const data = await load();
   const current = data.redirects[slug] || slug;
   const profile = data.profiles.find((item) => item.slug === current && item.status === "published");
   return profile ?? null;
+}
+
+export async function localListPublic(limit = 12): Promise<CreatorProfile[]> {
+  const data = await load();
+  return data.profiles
+    .filter((profile) => profile.status === "published")
+    .sort((a, b) => String(b.publishedAt || "").localeCompare(String(a.publishedAt || "")))
+    .slice(0, limit);
 }
 
 export async function localRedirect(slug: string): Promise<string | null> {

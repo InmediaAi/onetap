@@ -27,6 +27,7 @@ grant usage on schema auth to anon, authenticated, service_role;
 SQL
 
 sudo -u postgres psql -v ON_ERROR_STOP=1 -d "$DB" -f "$ROOT/migrations/001_creator_profile.sql"
+sudo -u postgres psql -v ON_ERROR_STOP=1 -d "$DB" -f "$ROOT/migrations/002_creator_profile_v2.sql"
 
 sudo -u postgres psql -v ON_ERROR_STOP=1 -d "$DB" <<'SQL'
 insert into auth.users (id, email) values

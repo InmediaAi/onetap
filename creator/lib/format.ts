@@ -1,13 +1,17 @@
 import type {
   Availability,
+  CapabilityBlock,
   CreatorProfile,
+  FooterConfig,
   LayoutPreset,
   Metric,
   MetricSource,
+  PortfolioItem,
   SectionKey,
   ServiceItem,
 } from "./types";
-import { DEFAULT_ORDER, DEFAULT_VISIBILITY, SECTION_KEYS } from "./types";
+import { DEFAULT_FOOTER, DEFAULT_ORDER, DEFAULT_VISIBILITY, SECTION_KEYS } from "./types";
+import { fallbackOrigin } from "./origin";
 
 export function formatDate(iso?: string | null): string {
   if (!iso) return "";
@@ -21,6 +25,12 @@ export function formatDate(iso?: string | null): string {
   });
 }
 
+export function sourceKind(source: MetricSource): string {
+  if (source === "verified_connected_account") return "Verified API";
+  if (source === "public_info") return "Public";
+  return "Self-reported";
+}
+
 export function sourceLabel(source: MetricSource, asOf?: string | null, note?: string): string {
   if (note) return note;
   const date = formatDate(asOf);
@@ -31,6 +41,12 @@ export function sourceLabel(source: MetricSource, asOf?: string | null, note?: s
     return date ? `Publicly available information, as of ${date}` : "Publicly available information";
   }
   return date ? `Self-reported by creator, as of ${date}` : "Self-reported by creator";
+}
+
+export function compactSource(metric: Metric): string {
+  const date = formatDate(metric.asOf);
+  const kind = sourceKind(metric.source);
+  return date ? `${kind} · ${date}` : kind;
 }
 
 export function availabilityLabel(value?: Availability | "" | null): string | null {
@@ -86,17 +102,68 @@ export function visibleMetrics(profile: CreatorProfile): Metric[] {
   return profile.metrics.filter((m) => m.visible !== false && m.value && m.asOf);
 }
 
+export function heroStats(profile: CreatorProfile): Metric[] {
+  const metrics = visibleMetrics(profile);
+  const preferred = metrics.filter((m) => /follower|subscriber/i.test(`${m.key} ${m.label}`));
+  return (preferred.length ? preferred : metrics).slice(0, 4);
+}
+
+export function workKindLabel(kind?: string): string {
+  if (kind === "paid") return "Paid collaboration";
+  if (kind === "gifted") return "Gifted collaboration";
+  if (kind === "sample") return "Sample work";
+  return "";
+}
+
+export function formatDuration(seconds?: number): string {
+  if (!seconds || seconds < 0) return "";
+  const m = Math.floor(seconds / 60);
+  const s = Math.round(seconds % 60);
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
+
+export function lookbookPhotos(profile: CreatorProfile): PortfolioItem[] {
+  return profile.photos.filter(
+    (item) => item.visible !== false && item.workKind !== "gifted",
+  );
+}
+
+export function galleryItems(profile: CreatorProfile): PortfolioItem[] {
+  return [...profile.photos, ...profile.videos].filter(
+    (item) => item.visible !== false && (item.workKind === "gifted" || item.workKind === "sample"),
+  );
+}
+
+export function visibleReels(profile: CreatorProfile): PortfolioItem[] {
+  return profile.videos.filter((item) => item.visible !== false);
+}
+
+export function capabilityLines(profile: CreatorProfile): { label: string; value: string }[] {
+  const block: CapabilityBlock = profile.capabilities || {};
+  const rows = [
+    { label: "Categories", value: block.categories || profile.ugcCapabilities.join(", ") },
+    { label: "Lengths", value: block.lengths || "" },
+    { label: "Scripting & hooks", value: block.scripting || "" },
+    { label: "Formats", value: block.formats || "" },
+    { label: "Delivery", value: block.delivery || "" },
+    { label: "Raw footage", value: block.rawFootage || "" },
+  ];
+  return rows.filter((row) => row.value.trim());
+}
+
 export function sectionHasContent(profile: CreatorProfile, key: SectionKey): boolean {
   if (profile.sectionVisibility[key] === false) return false;
   switch (key) {
     case "brands":
       return profile.brands.length > 0;
     case "photos":
-      return profile.photos.some((p) => p.visible !== false);
+      return lookbookPhotos(profile).length > 0;
     case "videos":
-      return profile.videos.some((p) => p.visible !== false);
+      return visibleReels(profile).length > 0;
+    case "gallery":
+      return galleryItems(profile).length > 0;
     case "capabilities":
-      return profile.ugcCapabilities.length > 0;
+      return capabilityLines(profile).length > 0 || Boolean(profile.capabilities?.intro);
     case "audience":
       return (
         visibleMetrics(profile).length > 0 ||
@@ -107,8 +174,10 @@ export function sectionHasContent(profile: CreatorProfile, key: SectionKey): boo
               (profile.audience.genderSplit?.length ?? 0) > 0),
         )
       );
+    case "caseStudies":
+      return (profile.caseStudies || []).some((item) => item.visible !== false);
     case "testimonials":
-      return profile.testimonials.length > 0;
+      return profile.testimonials.some((item) => item.visible !== false);
     case "services":
       return profile.services.some((s) => s.visible !== false && s.rateVisibility !== "hidden");
     case "about":
@@ -120,10 +189,17 @@ export function sectionHasContent(profile: CreatorProfile, key: SectionKey): boo
   }
 }
 
-export function orderedSections(profile: CreatorProfile): SectionKey[] {
-  const order = (profile.sectionOrder?.length ? profile.sectionOrder : DEFAULT_ORDER).filter(
-    (k): k is SectionKey => (SECTION_KEYS as readonly string[]).includes(k),
-  );
+export function normalizeOrder(raw: unknown): SectionKey[] {
+  const incoming = Array.isArray(raw) ? raw.filter((k): k is SectionKey => (SECTION_KEYS as readonly string[]).includes(String(k))) : [];
+  const order = incoming.length ? [...incoming] : [...DEFAULT_ORDER];
+  for (const key of SECTION_KEYS) {
+    if (!order.includes(key)) order.push(key);
+  }
+  return order;
+}
+
+export function orderedSections(profile: CreatorProfile, includeEmpty = false): SectionKey[] {
+  const order = normalizeOrder(profile.sectionOrder);
   const preset: LayoutPreset = profile.layoutPreset;
   let keys = [...order];
   if (preset === "sponsored_posts") {
@@ -131,7 +207,11 @@ export function orderedSections(profile: CreatorProfile): SectionKey[] {
     const after = keys.indexOf("brands");
     keys.splice(after >= 0 ? after + 1 : 0, 0, "audience");
   }
-  return keys.filter((k) => sectionHasContent(profile, k));
+  return keys.filter((k) => includeEmpty || sectionHasContent(profile, k) || profile.sectionVisibility[k] !== false && includeEmpty);
+}
+
+export function publicSections(profile: CreatorProfile): SectionKey[] {
+  return orderedSections(profile).filter((k) => sectionHasContent(profile, k));
 }
 
 export function normalizeVisibility(raw: unknown): Record<SectionKey, boolean> {
@@ -141,6 +221,22 @@ export function normalizeVisibility(raw: unknown): Record<SectionKey, boolean> {
       const v = (raw as Record<string, unknown>)[key];
       if (typeof v === "boolean") next[key] = v;
     }
+  }
+  return next;
+}
+
+export function normalizeFooter(raw: unknown): FooterConfig {
+  const next: FooterConfig = { ...DEFAULT_FOOTER, extraLinks: [] };
+  if (!raw || typeof raw !== "object") return next;
+  const row = raw as Record<string, unknown>;
+  if (typeof row.privacyHref === "string") next.privacyHref = row.privacyHref;
+  if (typeof row.termsHref === "string") next.termsHref = row.termsHref;
+  if (typeof row.reportHref === "string") next.reportHref = row.reportHref;
+  if (Array.isArray(row.extraLinks)) {
+    next.extraLinks = row.extraLinks
+      .filter((item): item is { label: string; href: string } => Boolean(item && typeof item === "object"))
+      .map((item) => ({ label: String(item.label || ""), href: String(item.href || "") }))
+      .filter((item) => item.label && item.href);
   }
   return next;
 }
@@ -180,6 +276,8 @@ export const RESERVED_SLUGS = new Set([
   "favicon",
   "robots",
   "sitemap",
+  "privacy",
+  "terms",
 ]);
 
 export function isValidSlug(slug: string): boolean {
@@ -200,7 +298,11 @@ export function demoFixturesEnabled(): boolean {
 }
 
 export function siteUrl(): string {
-  return (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3001").replace(/\/$/, "");
+  return fallbackOrigin();
+}
+
+export function shareUrl(slug: string, src = "share"): string {
+  return `${siteUrl()}/${slug}?src=${encodeURIComponent(src)}`;
 }
 
 export function labelCampaign(value?: string): string {
@@ -223,4 +325,31 @@ export function labelBudget(value?: string): string {
     not_sure: "Not sure yet",
   };
   return (value && map[value]) || value || "";
+}
+
+export function engagementScore(
+  likes?: number | null,
+  comments?: number | null,
+  followers?: number | null,
+): number {
+  const total = (Number(likes) || 0) + (Number(comments) || 0);
+  if (followers && followers > 0) return total / followers;
+  return total;
+}
+
+export function isReelType(mediaType?: string, permalink?: string, productType?: string): boolean {
+  const value = String(mediaType || "").toUpperCase();
+  const product = String(productType || "").toUpperCase();
+  if (value === "IMAGE" || value === "CAROUSEL" || value === "CAROUSEL_ALBUM") return false;
+  return product === "REELS" || value === "VIDEO" || value === "REELS" || value === "VIDEO/REELS";
+}
+
+export function isPlayableVideo(url?: string | null): boolean {
+  return /\.(mp4|webm|mov)(\?|$)/i.test(String(url || ""));
+}
+
+export function isPhotoType(mediaType?: string, permalink?: string, productType?: string): boolean {
+  if (isReelType(mediaType, permalink, productType)) return false;
+  const value = String(mediaType || "").toUpperCase();
+  return value === "IMAGE" || value === "CAROUSEL" || value === "CAROUSEL_ALBUM" || value === "image" || !value;
 }
